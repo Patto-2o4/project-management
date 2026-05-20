@@ -2,89 +2,102 @@ import Navigation from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
 import { Zap, ShieldCheck, Share2, ArrowRight, Database, Code2, LayoutDashboard, Send, Mail } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export default function Home() {
   const features = [
     {
       title: "Kanban Logic",
-      desc: "Zero latency drag and drop with automatic rollback mechanisms.",
+      desc: "Trải nghiệm kéo thả mượt mà với cơ chế tự động khôi phục dữ liệu.",
       icon: LayoutDashboard,
+      color: "text-blue-500"
     },
     {
       title: "Fast Templates",
-      desc: "Pre-structured Markdown for Bug, Feature, and Meeting reports.",
+      desc: "Mẫu Markdown soạn sẵn cho Bug, Feature giúp tối ưu thời gian nhập liệu.",
       icon: Send,
+      color: "text-purple-500"
     },
     {
       title: "Email Automation",
-      desc: "Immediate confirmations sent directly to your inbox on task creation.",
+      desc: "Tự động gửi email xác nhận trực tiếp tới hộp thư khi tạo task mới.",
       icon: Mail,
+      color: "text-green-500"
     },
     {
       title: "Discord Loop",
-      desc: "Interactive components for two-way communication via Webhooks.",
+      desc: "Thông báo báo thức 7h sáng và nút tương tác 2 chiều trên Discord.",
       icon: Share2,
+      color: "text-indigo-500"
     },
     {
       title: "Zero Cost CMS",
-      desc: "Leverage Google infrastructure for decentralized data storage.",
+      desc: "Tận dụng hạ tầng Google để lưu trữ dữ liệu hoàn toàn miễn phí.",
       icon: Database,
+      color: "text-orange-500"
     },
     {
       title: "Full Security",
-      desc: "Total control over your data. No central database to target.",
+      desc: "Dữ liệu nằm trên Drive cá nhân. Bạn làm chủ 100% tài nguyên của mình.",
       icon: ShieldCheck,
+      color: "text-cyan-500"
     }
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-black">
+    <div className="min-h-screen flex flex-col bg-background">
       <Navigation />
 
       <main className="flex-grow pt-32 pb-24">
-        <section className="container mx-auto px-6 mb-32">
-          <div className="max-w-4xl">
-            <div className="inline-block border border-white/20 px-4 py-1 mb-8 text-[10px] font-bold uppercase tracking-[0.4em] text-white/60">
-              Patto Drive v2 / Reliable Serverless
+        <section className="container mx-auto px-4 mb-24">
+          <div className="max-w-4xl mx-auto text-center">
+            <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 px-4 py-1.5 rounded-full mb-8 text-xs font-bold uppercase tracking-wider text-primary">
+              <Zap className="w-3 h-3 fill-primary" /> Patto Drive v2 / Material Evolution
             </div>
-            <h1 className="text-5xl sm:text-7xl font-bold mb-8 leading-[1.1] uppercase tracking-tighter italic">
-              Decentralized <br /> 
-              Productivity.
+            <h1 className="text-5xl sm:text-7xl font-extrabold mb-6 leading-tight tracking-tight text-foreground">
+              Quản lý Task <br /> 
+              <span className="text-primary italic">Chi phí $0.</span>
             </h1>
-            <p className="text-lg text-white/50 mb-12 leading-relaxed max-w-xl uppercase text-[12px] tracking-widest font-light">
-              A minimalist task manager for developers. Zero monthly costs. Fully decentralized storage on Google Drive.
+            <p className="text-lg text-muted-foreground mb-10 leading-relaxed max-w-2xl mx-auto">
+              Công cụ quản lý Kanban tinh gọn dành cho Developer. Tích hợp sâu Google Drive, Email và Discord Webhook.
             </p>
-            <div className="flex flex-wrap gap-6">
-              <Button asChild size="lg" className="px-10 rounded-none bg-white text-black hover:bg-white/90 text-[10px] uppercase font-bold tracking-[0.3em]">
+            <div className="flex flex-wrap justify-center gap-4">
+              <Button asChild size="lg" className="px-10 rounded-full bg-primary text-white hover:bg-primary/90 shadow-xl shadow-primary/25 h-14 text-base font-bold transition-all active:scale-95">
                 <Link href="/dashboard" className="flex items-center gap-2">
-                  Launch App <ArrowRight className="w-4 h-4" />
+                  Bắt đầu ngay <ArrowRight className="w-5 h-5" />
                 </Link>
               </Button>
-              <Button asChild variant="outline" size="lg" className="px-10 rounded-none border-white/20 hover:border-white text-[10px] uppercase font-bold tracking-[0.3em]">
-                <Link href="/guide">Documentation</Link>
+              <Button asChild variant="outline" size="lg" className="px-10 rounded-full border-border hover:bg-accent h-14 text-base font-bold">
+                <Link href="/guide">Xem hướng dẫn</Link>
               </Button>
             </div>
           </div>
         </section>
 
-        <section className="container mx-auto px-6 py-24 border-t border-white/10">
-          <h2 className="text-[10px] font-bold uppercase tracking-[0.5em] text-white/30 mb-20 text-center">Core Architecture</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-12">
-            {features.map((f, i) => (
-              <div key={i} className="group border-l border-white/10 pl-8 py-4 hover:border-white transition-colors">
-                <f.icon className="w-5 h-5 text-white/40 mb-8 group-hover:text-white transition-colors" />
-                <h3 className="font-bold text-sm mb-4 uppercase tracking-[0.2em]">{f.title}</h3>
-                <p className="text-[11px] text-white/40 leading-relaxed uppercase tracking-tight font-light">{f.desc}</p>
-              </div>
-            ))}
+        <section className="container mx-auto px-4 py-20 border-t border-border/50 bg-secondary/20">
+          <div className="max-w-6xl mx-auto">
+            <h2 className="text-sm font-bold uppercase tracking-[0.3em] text-muted-foreground mb-16 text-center">Kiến trúc hệ thống</h2>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {features.map((f, i) => (
+                <div key={i} className="group p-8 rounded-3xl bg-card border border-border hover:border-primary/50 transition-all shadow-sm hover:shadow-md">
+                  <div className={`w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mb-6 group-hover:scale-110 transition-transform`}>
+                    <f.icon className={`w-6 h-6 ${f.color}`} />
+                  </div>
+                  <h3 className="font-bold text-lg mb-3 tracking-tight">{f.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-white/5 py-12 bg-black text-center">
-        <p className="text-[9px] text-white/30 uppercase tracking-[0.6em]">
-          &copy; {new Date().getFullYear()} Patto Drive / Zero Server Cost Framework
-        </p>
+      <footer className="border-t border-border py-12 bg-card">
+        <div className="container mx-auto px-4 text-center">
+          <p className="text-xs text-muted-foreground font-medium uppercase tracking-[0.4em]">
+            &copy; {new Date().getFullYear()} Patto Drive / Built on Google Cloud Ecosystem
+          </p>
+        </div>
       </footer>
     </div>
   );

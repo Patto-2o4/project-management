@@ -26,9 +26,9 @@ const initialTasks: Task[] = [
 ];
 
 const columns = [
-  { id: 'todo', title: 'Cần làm', color: 'border-white/20' },
-  { id: 'in-progress', title: 'Đang làm', color: 'border-white/40' },
-  { id: 'done', title: 'Hoàn thành', color: 'border-white' },
+  { id: 'todo', title: 'Cần làm', color: 'bg-muted/50' },
+  { id: 'in-progress', title: 'Đang làm', color: 'bg-primary/5' },
+  { id: 'done', title: 'Hoàn thành', color: 'bg-green-500/5' },
 ];
 
 export default function KanbanBoard() {
@@ -80,9 +80,9 @@ export default function KanbanBoard() {
 
   const getPriorityBadge = (p: TaskPriority) => {
     switch (p) {
-      case 'bug': return <Badge variant="outline" className="rounded-none border-white/40 text-white text-[9px] uppercase font-bold tracking-tighter">Bug</Badge>;
-      case 'feature': return <Badge variant="outline" className="rounded-none border-white/40 text-white text-[9px] uppercase font-bold tracking-tighter">Feature</Badge>;
-      case 'meeting': return <Badge variant="outline" className="rounded-none border-white/40 text-white text-[9px] uppercase font-bold tracking-tighter">Meeting</Badge>;
+      case 'bug': return <Badge variant="outline" className="rounded-md border-destructive/30 text-destructive bg-destructive/5 px-2 py-0 text-[10px] font-bold uppercase">Bug</Badge>;
+      case 'feature': return <Badge variant="outline" className="rounded-md border-primary/30 text-primary bg-primary/5 px-2 py-0 text-[10px] font-bold uppercase">Feature</Badge>;
+      case 'meeting': return <Badge variant="outline" className="rounded-md border-green-500/30 text-green-500 bg-green-500/5 px-2 py-0 text-[10px] font-bold uppercase">Meeting</Badge>;
     }
   };
 
@@ -90,27 +90,27 @@ export default function KanbanBoard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4 px-2">
+      <div className="flex items-center gap-3">
         <div className={cn(
-          "flex items-center gap-2 px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-white/10",
-          syncStatus === 'online' ? "text-white" :
-          syncStatus === 'syncing' ? "text-white/50 animate-pulse" :
-          "text-white/30"
+          "flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-full border transition-all",
+          syncStatus === 'online' ? "bg-green-500/10 text-green-600 border-green-500/20" :
+          syncStatus === 'syncing' ? "bg-primary/10 text-primary border-primary/20 animate-pulse" :
+          "bg-destructive/10 text-destructive border-destructive/20"
         )}>
-          {syncStatus === 'online' ? <Wifi className="w-3 h-3" /> : syncStatus === 'syncing' ? <Zap className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-          {syncStatus === 'online' ? "Live" : syncStatus === 'syncing' ? "Sync" : "Offline"}
+          {syncStatus === 'online' ? <Wifi className="w-3.5 h-3.5" /> : syncStatus === 'syncing' ? <Zap className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+          {syncStatus === 'online' ? "Đã kết nối" : syncStatus === 'syncing' ? "Đang đồng bộ..." : "Ngoại tuyến"}
         </div>
       </div>
 
       <DragDropContext onDragEnd={onDragEnd}>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {columns.map(col => (
             <div key={col.id} className="flex flex-col gap-4">
-              <div className={cn("flex items-center justify-between px-2 border-b border-white/10 pb-2")}>
-                <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-white flex items-center gap-3">
+              <div className="flex items-center justify-between px-2 pb-2">
+                <h3 className="text-sm font-bold text-foreground/80 flex items-center gap-2">
                   {col.title}
-                  <span className="text-white/30 text-[9px] font-normal">
-                    /{tasks.filter(t => t.status === col.id).length}
+                  <span className="bg-muted px-2 py-0.5 rounded-full text-[10px] font-medium text-muted-foreground">
+                    {tasks.filter(t => t.status === col.id).length}
                   </span>
                 </h3>
               </div>
@@ -121,8 +121,9 @@ export default function KanbanBoard() {
                     {...provided.droppableProps}
                     ref={provided.innerRef}
                     className={cn(
-                      "min-h-[600px] flex flex-col gap-4 transition-colors p-1",
-                      snapshot.isDraggingOver && "bg-white/[0.02]"
+                      "kanban-column",
+                      col.color,
+                      snapshot.isDraggingOver && "ring-2 ring-primary/20 ring-inset"
                     )}
                   >
                     {tasks
@@ -136,34 +137,36 @@ export default function KanbanBoard() {
                               {...provided.dragHandleProps}
                               className={cn(
                                 "task-card",
-                                snapshot.isDragging && "border-white z-50 scale-[1.02]"
+                                snapshot.isDragging && "scale-[1.02] shadow-xl ring-2 ring-primary border-transparent z-50"
                               )}
                             >
-                              <div className="flex items-center justify-between mb-4">
+                              <div className="flex items-center justify-between mb-3">
                                 {getPriorityBadge(task.priority)}
-                                <div className="flex items-center gap-1 text-[9px] text-white/40 uppercase font-bold tracking-wider">
-                                  <Clock className="w-2.5 h-2.5" />
+                                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
+                                  <Clock className="w-3 h-3" />
                                   {task.updatedAt}
                                 </div>
                               </div>
-                              <h4 className="font-bold text-sm mb-2 leading-tight uppercase tracking-tight">
+                              <h4 className="font-bold text-[15px] mb-2 leading-tight tracking-tight">
                                 {task.title}
                               </h4>
-                              <p className="text-[11px] text-white/60 line-clamp-2 leading-relaxed font-light">
+                              <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed font-normal">
                                 {task.description}
                               </p>
                               
-                              <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between">
+                              <div className="mt-5 pt-4 border-t border-border flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                  <div className="w-5 h-5 border border-white/20 flex items-center justify-center">
-                                    <User className="w-3 h-3 text-white" />
+                                  <div className="w-6 h-6 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center">
+                                    <User className="w-3.5 h-3.5 text-primary" />
                                   </div>
-                                  <span className="text-[9px] text-white/40 font-bold uppercase">Dev_01</span>
+                                  <span className="text-xs text-muted-foreground font-medium">Dev_01</span>
                                 </div>
                                 {task.status === 'done' ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                                  <div className="bg-green-500/10 p-1 rounded-full">
+                                    <CheckCircle2 className="w-4 h-4 text-green-600" />
+                                  </div>
                                 ) : (
-                                  <div className="w-2 h-2 bg-white/20 rounded-full" />
+                                  <div className="w-2 h-2 bg-primary/30 rounded-full" />
                                 )}
                               </div>
                             </div>
