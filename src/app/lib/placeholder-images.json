@@ -2,22 +2,16 @@
 {
   "placeholderImages": [
     {
-      "id": "cms-hero",
-      "description": "Developer dashboard visualization",
-      "imageUrl": "https://picsum.photos/seed/cms1/1200/600",
-      "imageHint": "technology dashboard"
+      "id": "hero-visual",
+      "description": "Abstract visualization of data flowing from sheets to discord",
+      "imageUrl": "https://picsum.photos/seed/zero1/1200/800",
+      "imageHint": "abstract technology"
     },
     {
-      "id": "project-preview-1",
-      "description": "3D Render Portfolio Project",
-      "imageUrl": "https://picsum.photos/seed/p1/800/600",
-      "imageHint": "3d design"
-    },
-    {
-      "id": "project-preview-2",
-      "description": "Web Development Project",
-      "imageUrl": "https://picsum.photos/seed/p2/800/600",
-      "imageHint": "web code"
+      "id": "dashboard-preview",
+      "description": "Clean kanban interface preview",
+      "imageUrl": "https://picsum.photos/seed/zero2/800/600",
+      "imageHint": "software dashboard"
     }
   ]
 }
