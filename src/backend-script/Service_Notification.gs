@@ -1,43 +1,37 @@
 /**
- * Service xử lý thông báo tự động (Discord & Email)
+ * @fileOverview Module xử lý thông báo đa kênh.
  */
 
-const Service_Notification = {
-  
-  /**
-   * Gửi thông báo Task mới tới Discord Webhook
-   */
-  sendDiscordTaskNotification: function(task) {
-    if (!CONFIG.DISCORD_WEBHOOK_URL) return;
-    
-    const payload = {
-      embeds: [{
-        title: "🚀 CÓ TASK MỚI: " + task.title,
-        description: task.description,
-        color: 5814783, // Indigo
-        fields: [
-          { name: "Ưu tiên", value: task.priority, inline: true },
-          { name: "Ngày tạo", value: new Date().toLocaleString(), inline: true }
-        ],
-        footer: { text: "Patto Drive v2 - Automation System" }
-      }]
-    };
-    
-    UrlFetchApp.fetch(CONFIG.DISCORD_WEBHOOK_URL, {
-      method: "post",
-      contentType: "application/json",
-      payload: JSON.stringify(payload)
-    });
-  },
-  
-  /**
-   * Gửi Email xác nhận hệ thống đã nhận task
-   */
-  sendEmailConfirmation: function(task) {
-    const userEmail = Session.getActiveUser().getEmail();
-    const subject = "[Patto Drive] Xác nhận tạo Task: " + task.title;
-    const body = `Chào bạn,\n\nHệ thống đã ghi nhận task mới của bạn.\nTiêu đề: ${task.title}\nChi tiết: ${task.description}\n\nDữ liệu đã được lưu an toàn tại Google Sheet của bạn.`;
-    
-    MailApp.sendEmail(userEmail, subject, body);
-  }
+const NOTIFY_COLORS = {
+  SUCCESS: 3066993, // Green
+  ERROR: 15158332, // Red
+  INFO: 3447003    // Blue
 };
+
+function sendDiscordEmbed(title, description, color = NOTIFY_COLORS.INFO) {
+  const url = CONFIG.DISCORD_WEBHOOK_URL;
+  if (!url) throw new Error("Chưa cấu hình Discord Webhook URL");
+
+  const payload = {
+    embeds: [{
+      title: title,
+      description: description,
+      color: color,
+      timestamp: new Date().toISOString(),
+      footer: { text: "Patto Drive v2 | Google Ecosystem" }
+    }]
+  };
+
+  const options = {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(payload)
+  };
+
+  UrlFetchApp.fetch(url, options);
+}
+
+function sendEmailAlert(subject, body) {
+  const email = Session.getActiveUser().getEmail();
+  MailApp.sendEmail(email, subject, body);
+}
