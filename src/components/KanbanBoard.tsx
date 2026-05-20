@@ -4,16 +4,19 @@ import { useState, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Clock, Zap, CheckCircle2, User, Wifi, WifiOff, RefreshCw, MoreVertical, Plus } from 'lucide-react';
+import { Clock, Zap, RefreshCw, MoreVertical, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ApiService, Task } from '@/lib/api-service';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-const columns = [
-  { id: 'todo', title: 'To Do', color: 'border-t-slate-400' },
-  { id: 'in-progress', title: 'In Progress', color: 'border-t-blue-500' },
-  { id: 'done', title: 'Completed', color: 'border-t-emerald-500' },
+/**
+ * ĐỊNH NGHĨA CÁC CỘT (Cấu hình dễ dàng ở đây)
+ */
+const COLUMNS = [
+  { id: 'todo', title: 'Cần làm', color: 'border-t-slate-400' },
+  { id: 'in-progress', title: 'Đang thực hiện', color: 'border-t-blue-500' },
+  { id: 'done', title: 'Hoàn thành', color: 'border-t-emerald-500' },
 ];
 
 export default function KanbanBoard() {
@@ -23,6 +26,7 @@ export default function KanbanBoard() {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
+  // 1. LUỒNG TẢI DỮ LIỆU (Load)
   const fetchTasks = async () => {
     setIsLoading(true);
     setSyncStatus('syncing');
@@ -32,25 +36,34 @@ export default function KanbanBoard() {
       setSyncStatus('online');
     } catch (error) {
       setSyncStatus('offline');
-      toast({ variant: "destructive", title: "Sync Failed", description: "Could not connect to Google Sheet." });
+      toast({ 
+        variant: "destructive", 
+        title: "Lỗi đồng bộ", 
+        description: "Không thể kết nối với Google Sheet của bạn." 
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Tự động chạy khi mở trang
   useEffect(() => {
     setIsMounted(true);
     fetchTasks();
   }, []);
 
+  // 2. LUỒNG KÉO THẢ (Drag & Drop)
   const onDragEnd = async (result: DropResult) => {
     const { destination, source, draggableId } = result;
+    
+    // Nếu kéo ra ngoài bảng hoặc thả vào đúng vị trí cũ thì không làm gì
     if (!destination) return;
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
     const previousTasks = [...tasks];
     const newStatus = destination.droppableId as Task['status'];
     
+    // Cập nhật giao diện ngay lập tức (Optimistic UI) để người dùng thấy mượt
     const newTasks = tasks.map(t => {
       if (t.id === draggableId) return { ...t, status: newStatus };
       return t;
@@ -58,61 +71,69 @@ export default function KanbanBoard() {
     setTasks(newTasks);
     setSyncStatus('syncing');
 
+    // Gửi lệnh cập nhật lên Google
     try {
       await ApiService.updateTaskStatus(draggableId, newStatus);
       setSyncStatus('online');
-      toast({ title: "Task Updated", description: `Moved to ${newStatus}` });
+      toast({ title: "Đã cập nhật", description: `Công việc đã được chuyển sang ${newStatus}` });
     } catch (error) {
+      // Nếu lỗi thì hoàn tác (Rollback) lại trạng thái cũ
       setTasks(previousTasks);
       setSyncStatus('offline');
-      toast({ variant: "destructive", title: "Sync Error", description: "Rollback applied." });
+      toast({ variant: "destructive", title: "Lỗi cập nhật", description: "Đã hoàn tác thay đổi do lỗi kết nối." });
     }
   };
 
+  // 3. HIỂN THỊ NHÃN ĐỘ ƯU TIÊN
   const getPriorityBadge = (p: Task['priority']) => {
+    const baseClass = "rounded-lg px-2 text-[10px] font-bold border-none shadow-sm";
     switch (p) {
-      case 'bug': return <Badge variant="outline" className="border-red-100 text-red-600 bg-red-50/50 rounded-lg px-2 text-[10px] font-bold">BUG</Badge>;
-      case 'feature': return <Badge variant="outline" className="border-blue-100 text-blue-600 bg-blue-50/50 rounded-lg px-2 text-[10px] font-bold">FEATURE</Badge>;
-      case 'meeting': return <Badge variant="outline" className="border-emerald-100 text-emerald-600 bg-emerald-50/50 rounded-lg px-2 text-[10px] font-bold">MEETING</Badge>;
+      case 'bug': return <Badge className={cn(baseClass, "bg-red-500 text-white")}>BUG</Badge>;
+      case 'feature': return <Badge className={cn(baseClass, "bg-blue-500 text-white")}>FEAT</Badge>;
+      case 'meeting': return <Badge className={cn(baseClass, "bg-emerald-500 text-white")}>MEET</Badge>;
     }
   };
 
+  // Tránh lỗi hiển thị trên Server-side
   if (!isMounted) return null;
 
   return (
-    <div className="space-y-8">
-      {/* Header Info */}
-      <div className="flex items-center justify-between bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+    <div className="space-y-6">
+      {/* BẢNG TRẠNG THÁI (Status Bar) */}
+      <div className="flex items-center justify-between bg-white/50 backdrop-blur-md p-3 rounded-2xl border border-slate-100 shadow-sm">
         <div className="flex items-center gap-6 px-4">
           <div className="flex items-center gap-2">
-            <div className={cn("w-2 h-2 rounded-full", syncStatus === 'online' ? "bg-emerald-500" : syncStatus === 'syncing' ? "bg-blue-500 animate-pulse" : "bg-red-500")} />
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              {syncStatus === 'online' ? "Cloud Synced" : syncStatus === 'syncing' ? "Syncing..." : "Offline"}
+            <div className={cn(
+              "w-2.5 h-2.5 rounded-full shadow-inner", 
+              syncStatus === 'online' ? "bg-emerald-500" : syncStatus === 'syncing' ? "bg-blue-500 animate-pulse" : "bg-red-500"
+            )} />
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+              {syncStatus === 'online' ? "Đã đồng bộ Cloud" : syncStatus === 'syncing' ? "Đang gửi dữ liệu..." : "Mất kết nối"}
             </span>
           </div>
           <div className="h-4 w-px bg-slate-200" />
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            {tasks.length} Tasks Active
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            {tasks.length} Công việc hiện có
           </span>
         </div>
-        <Button variant="ghost" size="sm" onClick={fetchTasks} className="rounded-xl text-slate-500 hover:text-blue-600 font-bold px-4">
+        <Button variant="ghost" size="sm" onClick={fetchTasks} className="rounded-xl text-slate-500 hover:text-blue-600 font-bold px-4 transition-all">
           <RefreshCw className={cn("w-4 h-4 mr-2", isLoading && "animate-spin")} />
-          Sync Now
+          Làm mới dữ liệu
         </Button>
       </div>
 
       <DragDropContext onDragEnd={onDragEnd}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {columns.map(col => (
+          {COLUMNS.map(col => (
             <div key={col.id} className="flex flex-col gap-4">
-              <div className={cn("flex items-center justify-between pb-2 border-t-2 pt-4 px-2", col.color)}>
-                <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-widest flex items-center gap-2">
+              <div className={cn("flex items-center justify-between pb-3 border-t-[3px] pt-5 px-2", col.color)}>
+                <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-widest flex items-center gap-3">
                   {col.title}
-                  <span className="bg-slate-200/60 px-2 py-0.5 rounded-md text-[10px] text-slate-600">
+                  <span className="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full text-[9px]">
                     {tasks.filter(t => t.status === col.id).length}
                   </span>
                 </h3>
-                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full text-slate-400">
+                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-slate-400 hover:bg-white hover:text-blue-600 shadow-sm transition-all">
                   <Plus className="w-4 h-4" />
                 </Button>
               </div>
@@ -123,8 +144,8 @@ export default function KanbanBoard() {
                     {...provided.droppableProps}
                     ref={provided.innerRef}
                     className={cn(
-                      "kanban-column-modern transition-all duration-300",
-                      snapshot.isDraggingOver && "bg-blue-50/40 ring-1 ring-blue-100 ring-inset"
+                      "kanban-column-modern transition-all duration-300 min-h-[600px] rounded-[2.5rem] p-4",
+                      snapshot.isDraggingOver ? "bg-blue-50/50 ring-2 ring-blue-100 ring-inset" : "bg-slate-50/40"
                     )}
                   >
                     <div className="flex flex-col gap-4">
@@ -138,44 +159,42 @@ export default function KanbanBoard() {
                                 {...provided.draggableProps}
                                 {...provided.dragHandleProps}
                                 className={cn(
-                                  "google-card p-5 group relative",
-                                  snapshot.isDragging && "scale-[1.05] z-50 shadow-2xl rotate-[2deg] bg-white ring-2 ring-blue-400"
+                                  "google-card p-6 group relative border-none",
+                                  snapshot.isDragging ? "scale-[1.02] z-50 shadow-2xl rotate-1 bg-white ring-2 ring-blue-500" : "bg-white"
                                 )}
                               >
-                                <div className="flex items-center justify-between mb-4">
+                                <div className="flex items-center justify-between mb-5">
                                   {getPriorityBadge(task.priority)}
                                   <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                      <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
                                         <MoreVertical className="w-4 h-4 text-slate-400" />
                                       </Button>
                                     </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="rounded-xl">
-                                      <DropdownMenuItem>Edit Task</DropdownMenuItem>
-                                      <DropdownMenuItem>Copy Link</DropdownMenuItem>
-                                      <DropdownMenuItem className="text-red-500">Archive</DropdownMenuItem>
+                                    <DropdownMenuContent align="end" className="rounded-xl border-none shadow-xl">
+                                      <DropdownMenuItem className="font-bold text-xs py-3">Sửa công việc</DropdownMenuItem>
+                                      <DropdownMenuItem className="font-bold text-xs py-3">Sao chép link</DropdownMenuItem>
+                                      <DropdownMenuItem className="font-bold text-xs py-3 text-red-500">Lưu trữ (Archive)</DropdownMenuItem>
                                     </DropdownMenuContent>
                                   </DropdownMenu>
                                 </div>
-                                <h4 className="font-bold text-slate-900 mb-2 leading-tight tracking-tight">
+                                <h4 className="font-bold text-slate-900 mb-3 leading-tight tracking-tight text-base">
                                   {task.title}
                                 </h4>
-                                <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed font-medium mb-5">
+                                <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed font-medium mb-6">
                                   {task.description}
                                 </p>
                                 
-                                <div className="flex items-center justify-between pt-4 border-t border-slate-50">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-600">
-                                      {task.author ? task.author.charAt(0).toUpperCase() : 'G'}
+                                <div className="flex items-center justify-between pt-5 border-t border-slate-50">
+                                  <div className="flex items-center gap-2.5">
+                                    <div className="w-7 h-7 rounded-xl blue-gradient flex items-center justify-center text-[10px] font-bold text-white shadow-lg shadow-blue-500/20">
+                                      {task.author ? task.author.charAt(0).toUpperCase() : 'P'}
                                     </div>
-                                    <div className="flex flex-col">
-                                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Due Today</span>
-                                    </div>
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Hết hạn: Nay</span>
                                   </div>
-                                  <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase">
+                                  <div className="flex items-center gap-1.5 text-[9px] text-slate-400 font-extrabold uppercase bg-slate-50 px-2 py-1 rounded-md">
                                     <Clock className="w-3 h-3" />
-                                    {new Date(task.updatedat).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                    {new Date(task.updatedat).toLocaleDateString('vi-VN', { month: 'short', day: 'numeric' })}
                                   </div>
                                 </div>
                               </div>
@@ -185,10 +204,11 @@ export default function KanbanBoard() {
                     </div>
                     {provided.placeholder}
                     
+                    {/* TRẠNG THÁI TRỐNG (Empty State) */}
                     {tasks.filter(t => t.status === col.id).length === 0 && (
-                      <div className="flex flex-col items-center justify-center h-48 border-2 border-dashed border-slate-200 rounded-2xl opacity-40">
-                        <Zap className="w-6 h-6 mb-2 text-slate-300" />
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">No Tasks</span>
+                      <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-slate-200 rounded-[2rem] opacity-30 grayscale">
+                        <Zap className="w-8 h-8 mb-3 text-slate-300" />
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Không có Task nào</span>
                       </div>
                     )}
                   </div>

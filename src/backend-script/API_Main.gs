@@ -1,68 +1,49 @@
 /**
- * @fileOverview Router chính xử lý các yêu cầu HTTP từ Frontend.
+ * @fileOverview ĐIỀM ĐẾN CHÍNH (Router)
+ * Tệp này nằm trên Google Apps Script, đón các yêu cầu từ Web gửi đến.
  */
 
-const CONFIG = {
-  SHEET_ID: "", // Sẽ được điền tự động hoặc lấy từ thuộc tính dự án
-  DISCORD_WEBHOOK: "",
-  ADMIN_EMAIL: Session.getActiveUser().getEmail()
-};
-
+/**
+ * Xử lý yêu cầu lấy dữ liệu (GET)
+ */
 function doGet(e) {
   const action = e.parameter.action;
-  let response;
-
-  try {
-    switch (action) {
-      case 'getTasks':
-        response = Service_Sheet.getTasks();
-        break;
-      case 'getDriveFiles':
-        response = Service_Drive.getFiles();
-        break;
-      case 'getEcosystemData':
-        response = {
-          tasks: Service_Sheet.getTasks(),
-          photos: Service_Drive.getPhotos(),
-          user: { email: CONFIG.ADMIN_EMAIL, name: Session.getActiveUser().getUsername() }
-        };
-        break;
-      default:
-        response = { error: "Action not found" };
-    }
-  } catch (err) {
-    response = { error: err.toString() };
+  
+  // Dựa vào "action" để biết Web đang muốn gì
+  switch (action) {
+    case 'getTasks':
+      return createJsonResponse(getTasksFromSheet());
+    case 'getDriveStructure':
+      return createJsonResponse(getDriveFiles());
+    default:
+      return createJsonResponse({ error: 'Hành động không hợp lệ' });
   }
-
-  return ContentService.createTextOutput(JSON.stringify(response))
-    .setMimeType(ContentService.MimeType.JSON);
 }
 
+/**
+ * Xử lý yêu cầu gửi dữ liệu (POST)
+ */
 function doPost(e) {
   const data = JSON.parse(e.postData.contents);
   const action = data.action;
-  let response;
+  const payload = data.payload;
 
-  try {
-    switch (action) {
-      case 'createTask':
-        response = Service_Sheet.createTask(data.payload);
-        Service_Notification.sendDiscord(`🚀 **Task Mới:** ${data.payload.title}`);
-        Service_Notification.sendEmail(CONFIG.ADMIN_EMAIL, "Xác nhận Task Mới", `Bạn vừa tạo task: ${data.payload.title}`);
-        break;
-      case 'updateTaskStatus':
-        response = Service_Sheet.updateTaskStatus(data.payload.id, data.payload.status);
-        break;
-      case 'testConnection':
-        response = { success: true, message: "Kết nối Google Apps Script thành công!" };
-        break;
-      default:
-        response = { error: "Post action not found" };
-    }
-  } catch (err) {
-    response = { error: err.toString() };
+  switch (action) {
+    case 'createTask':
+      return createJsonResponse(saveTaskToSheet(payload));
+    case 'updateTaskStatus':
+      return createJsonResponse(updateStatusInSheet(payload.id, payload.status));
+    case 'testConnection':
+      return createJsonResponse({ success: true, message: 'Kết nối Google Apps Script thành công!' });
+    default:
+      return createJsonResponse({ success: false, message: 'Hành động POST không hợp lệ' });
   }
+}
 
-  return ContentService.createTextOutput(JSON.stringify(response))
+/**
+ * Hàm hỗ trợ trả về dữ liệu dạng JSON cho trình duyệt hiểu được
+ */
+function createJsonResponse(data) {
+  return ContentService.createTextOutput(JSON.stringify(data))
     .setMimeType(ContentService.MimeType.JSON);
 }
