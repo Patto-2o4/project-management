@@ -1,13 +1,11 @@
-# Ignore everything
-**/*
-
-# Except the backend script directory
-!src/backend-script/
-!src/backend-script/*.gs
-!src/backend-script/appsscript.json
-
-# Ignore node_modules and builds
-node_modules/
-.next/
-dist/
-out/
+**/**
+!src/backend-script/**
+!appsscript.json
+node_modules/**
+.next/**
+public/**
+src/app/**
+src/components/**
+src/hooks/**
+src/lib/**
+src/ai/**

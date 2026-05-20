@@ -1,23 +1,23 @@
 /**
- * @fileOverview Entrypoint cho toàn bộ hệ thống Patto Drive v2.
+ * @fileOverview Entry point for the Web App.
+ * Handles incoming GET and POST requests.
  */
 
 function doGet(e) {
-  const action = e.parameter.action;
-  
   try {
-    if (action === "getFiles") {
-      const data = getDriveStructure();
-      return Utils.createJsonResponse(data);
+    const action = e.parameter.action || 'getTasks';
+    
+    switch (action) {
+      case 'getTasks':
+        const tasks = Service_Sheet.getAllTasks();
+        return Service_Utils.createJsonResponse(tasks);
+      case 'ping':
+        return Service_Utils.createJsonResponse({ status: "success", message: "Patto Drive v2 is Online" });
+      default:
+        return Service_Utils.createJsonResponse({ status: "error", message: "Invalid action" }, 400);
     }
-    
-    // Mặc định trả về dữ liệu task
-    const rawData = Service_Sheet.getRawDataFromSheet(CONFIG.DEFAULT_SHEET_NAME);
-    const projects = Service_DataTransformer.transformProjectData(rawData);
-    return Utils.createJsonResponse(projects);
-    
   } catch (error) {
-    return Utils.createJsonResponse({ status: "error", message: error.message });
+    return Service_Utils.createJsonResponse({ status: "error", message: error.toString() }, 500);
   }
 }
 
@@ -26,21 +26,19 @@ function doPost(e) {
     const postData = JSON.parse(e.postData.contents);
     const action = postData.action;
 
-    if (action === "testDiscord") {
-      sendDiscordEmbed("Test Kết Nối 🚀", "Thông báo này được gửi từ giao diện Patto Drive v2 của bạn.", NOTIFY_COLORS.SUCCESS);
-      return Utils.createJsonResponse({ status: "success", message: "Đã gửi test tới Discord" });
+    switch (action) {
+      case 'createTask':
+        const newTask = Service_Sheet.addTask(postData.payload);
+        // Optional: Send Discord notification
+        // Service_Notification.sendDiscord(newTask);
+        return Service_Utils.createJsonResponse({ status: "success", data: newTask });
+      case 'updateStatus':
+        const updated = Service_Sheet.updateTaskStatus(postData.payload.id, postData.payload.status);
+        return Service_Utils.createJsonResponse({ status: "success", data: updated });
+      default:
+        return Service_Utils.createJsonResponse({ status: "error", message: "Invalid action" }, 400);
     }
-
-    if (action === "testGoogle") {
-      const email = Session.getActiveUser().getEmail();
-      sendEmailAlert("Xác thực Patto Drive", "Tài khoản Google của bạn (" + email + ") đã kết nối thành công.");
-      return Utils.createJsonResponse({ status: "success", user: email });
-    }
-
-    // Các logic xử lý task khác ở đây...
-    return Utils.createJsonResponse({ status: "unknown_action" });
-
   } catch (error) {
-    return Utils.createJsonResponse({ status: "error", message: error.message });
+    return Service_Utils.createJsonResponse({ status: "error", message: error.toString() }, 500);
   }
 }
