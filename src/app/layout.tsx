@@ -1,6 +1,8 @@
+
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
+import { GoogleOAuthProvider } from '@react-oauth/google';
 
 export const metadata: Metadata = {
   title: 'Patto Drive v2 | Google Style Task Manager',
@@ -12,6 +14,9 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Thay thế Client ID bằng ID thực tế của bạn từ Google Cloud Console
+  const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+
   return (
     <html lang="vi">
       <head>
@@ -20,8 +25,10 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased bg-[#FDFDFD] text-slate-900">
-        {children}
-        <Toaster />
+        <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+          {children}
+          <Toaster />
+        </GoogleOAuthProvider>
       </body>
     </html>
   );

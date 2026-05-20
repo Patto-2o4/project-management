@@ -1,19 +1,68 @@
+
 "use client"
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Navigation from '@/components/Navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Database, MessageSquare, Save, Github, User, CheckCircle2, Zap } from 'lucide-react';
+import { Database, MessageSquare, Save, Github, User, CheckCircle2, Zap, LogOut, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useGoogleLogin } from '@react-oauth/google';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function SettingsPage() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<any>(null);
   const [testing, setTesting] = useState<string | null>(null);
+
+  // Load user from localStorage on mount
+  useEffect(() => {
+    const savedUser = localStorage.getItem('patto_user');
+    if (savedUser) setUser(JSON.parse(savedUser));
+  }, []);
+
+  const login = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      setLoading(true);
+      try {
+        // Fetch user info from Google
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
+        });
+        const userInfo = await res.json();
+        
+        const userData = { ...userInfo, access_token: tokenResponse.access_token };
+        setUser(userData);
+        localStorage.setItem('patto_user', JSON.stringify(userData));
+        
+        toast({
+          title: "Đăng nhập thành công",
+          description: `Chào mừng ${userInfo.name}! Hệ thống đã được cấp quyền truy cập Drive.`,
+        });
+      } catch (error) {
+        toast({
+          variant: "destructive",
+          title: "Lỗi đăng nhập",
+          description: "Không thể lấy thông tin tài khoản Google.",
+        });
+      } finally {
+        setLoading(false);
+      }
+    },
+    scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets',
+  });
+
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem('patto_user');
+    toast({
+      title: "Đã đăng xuất",
+      description: "Tài khoản Google đã được ngắt kết nối.",
+    });
+  };
 
   const handleSave = () => {
     setLoading(true);
@@ -26,13 +75,11 @@ export default function SettingsPage() {
     }, 800);
   };
 
-  const testConnection = (type: 'google' | 'discord' | 'github') => {
+  const testConnection = (type: 'discord' | 'github') => {
     setTesting(type);
-    // Giả lập gọi API Backend
     setTimeout(() => {
       setTesting(null);
       const messages = {
-        google: "Tài khoản Google đã kết nối thành công. Đã gửi email xác nhận.",
         discord: "Webhook Discord hoạt động! Hãy kiểm tra kênh Discord của bạn.",
         github: "Token GitHub hợp lệ. Đã sẵn sàng đồng bộ Issues."
       };
@@ -50,38 +97,66 @@ export default function SettingsPage() {
       <main className="container mx-auto px-4 pt-24 max-w-4xl">
         <header className="mb-10">
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Cài đặt</h1>
-          <p className="text-slate-500 font-medium mt-1">Kết nối và kiểm tra các dịch vụ trong hệ sinh thái của bạn.</p>
+          <p className="text-slate-500 font-medium mt-1">Kết nối và cấp quyền truy cập các dịch vụ trong hệ sinh thái.</p>
         </header>
 
         <div className="grid gap-8">
-          {/* Google */}
+          {/* Google Authentication */}
           <Card className="border-none shadow-sm rounded-2xl overflow-hidden bg-white">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
-                  <Database className="w-5 h-5" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                    <Database className="w-5 h-5" />
+                  </div>
+                  <CardTitle className="text-lg">Google Workspace</CardTitle>
                 </div>
-                <CardTitle className="text-lg">Google Workspace</CardTitle>
+                {user && (
+                  <Button variant="ghost" size="sm" onClick={logout} className="text-red-500 hover:text-red-600 hover:bg-red-50">
+                    <LogOut className="w-4 h-4 mr-2" /> Đăng xuất
+                  </Button>
+                )}
               </div>
             </CardHeader>
-            <CardContent className="p-8 space-y-6">
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label className="text-[11px] font-bold uppercase text-slate-400">Google Sheet ID</Label>
-                  <Input placeholder="Dán Spreadsheet ID" className="rounded-xl h-12" />
-                </div>
-                <div className="space-y-2 flex flex-col justify-end">
+            <CardContent className="p-8">
+              {!user ? (
+                <div className="text-center py-6 space-y-4">
+                  <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <ShieldCheck className="w-8 h-8 text-blue-500" />
+                  </div>
+                  <h3 className="text-xl font-bold">Chưa kết nối tài khoản</h3>
+                  <p className="text-slate-500 max-w-sm mx-auto">
+                    Đăng nhập bằng Google để cấp quyền tạo file và quản lý dữ liệu trên Drive của bạn.
+                  </p>
                   <Button 
-                    variant="outline" 
-                    className="h-12 rounded-xl font-bold border-blue-100 text-blue-600 hover:bg-blue-50"
-                    onClick={() => testConnection('google')}
-                    disabled={testing === 'google'}
+                    onClick={() => login()} 
+                    disabled={loading}
+                    className="blue-gradient text-white border-none rounded-xl px-12 h-14 font-bold shadow-lg shadow-blue-100 transition-all active:scale-95 mt-4"
                   >
-                    <Zap className={`w-4 h-4 mr-2 ${testing === 'google' ? 'animate-spin' : ''}`} />
-                    Test Connection
+                    <Zap className="w-4 h-4 mr-2" />
+                    Kết nối Google ngay
                   </Button>
                 </div>
-              </div>
+              ) : (
+                <div className="flex items-center gap-6 p-4 rounded-2xl border border-blue-100 bg-blue-50/30">
+                  <Avatar className="h-16 w-16 border-2 border-white shadow-sm">
+                    <AvatarImage src={user.picture} />
+                    <AvatarFallback>{user.name?.[0]}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1">
+                    <h3 className="font-bold text-lg text-slate-900">{user.name}</h3>
+                    <p className="text-sm text-slate-500 font-medium">{user.email}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-widest">Đã cấp quyền Drive & Sheets</span>
+                    </div>
+                  </div>
+                  <div className="hidden md:block text-right">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Spreadsheet ID</p>
+                    <p className="text-xs font-code text-blue-600 mt-1">Tự động đồng bộ...</p>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -144,7 +219,7 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between pt-4">
             <div className="flex items-center gap-2 text-emerald-600 font-bold text-sm">
               <CheckCircle2 className="w-5 h-5" />
-              Sẵn sàng đồng bộ
+              Cấu hình sẵn sàng
             </div>
             <Button onClick={handleSave} disabled={loading} className="blue-gradient text-white border-none rounded-xl px-12 h-14 font-bold shadow-lg shadow-blue-100 transition-all active:scale-95">
               <Save className="w-4 h-4 mr-2" />
