@@ -1,54 +1,56 @@
 /**
- * @fileOverview Database operations using Google Sheets.
+ * Quản lý dữ liệu trong Google Sheets (Database)
  */
 
-const Service_Sheet = (function() {
-  const SPREADSHEET_ID = 'YOUR_SPREADSHEET_ID_HERE'; // Replace after setup
-  
-  function getSheet() {
-    const ss = SPREADSHEET_ID === 'YOUR_SPREADSHEET_ID_HERE' 
-      ? SpreadsheetApp.getActiveSpreadsheet() 
-      : SpreadsheetApp.openById(SPREADSHEET_ID);
-    let sheet = ss.getSheetByName('Tasks');
-    if (!sheet) {
-      sheet = ss.insertSheet('Tasks');
-      sheet.appendRow(['id', 'title', 'description', 'status', 'priority', 'updatedAt']);
-    }
-    return sheet;
-  }
+const Service_Sheet = {
+  getSpreadsheet: function() {
+    const props = PropertiesService.getScriptProperties();
+    const id = props.getProperty('SHEET_ID');
+    return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  },
 
-  return {
-    getAllTasks: function() {
-      const sheet = getSheet();
-      const data = sheet.getDataRange().getValues();
-      const headers = data.shift();
-      return data.map(row => {
-        const obj = {};
-        headers.forEach((header, i) => obj[header] = row[i]);
-        return obj;
-      });
-    },
+  getTasks: function() {
+    const ss = this.getSpreadsheet();
+    const sheet = ss.getSheets()[0];
+    const data = sheet.getDataRange().getValues();
+    const headers = data.shift();
+    
+    return data.map(row => {
+      let obj = {};
+      headers.forEach((h, i) => obj[h] = row[i]);
+      return obj;
+    });
+  },
 
-    addTask: function(task) {
-      const sheet = getSheet();
-      const id = Utilities.getUuid();
-      const timestamp = new Date().toISOString();
-      const newRow = [id, task.title, task.description, 'todo', task.priority, timestamp];
-      sheet.appendRow(newRow);
-      return { id, ...task, status: 'todo', updatedAt: timestamp };
-    },
+  addTask: function(task) {
+    const ss = this.getSpreadsheet();
+    const sheet = ss.getSheets()[0];
+    const id = Utilities.getUuid();
+    const timestamp = new Date().toISOString();
+    
+    sheet.appendRow([
+      id, 
+      task.title, 
+      task.description, 
+      'todo', 
+      task.priority, 
+      timestamp
+    ]);
+    
+    return { id, ...task, status: 'todo', updatedAt: 'Vừa xong' };
+  },
 
-    updateTaskStatus: function(id, status) {
-      const sheet = getSheet();
-      const data = sheet.getDataRange().getValues();
-      for (let i = 1; i < data.length; i++) {
-        if (data[i][0] == id) {
-          sheet.getRange(i + 1, 4).setValue(status);
-          sheet.getRange(i + 1, 6).setValue(new Date().toISOString());
-          return true;
-        }
+  updateStatus: function(id, status) {
+    const ss = this.getSpreadsheet();
+    const sheet = ss.getSheets()[0];
+    const data = sheet.getDataRange().getValues();
+    
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] == id) {
+        sheet.getRange(i + 1, 4).setValue(status);
+        return { success: true };
       }
-      return false;
     }
-  };
-})();
+    return { success: false, message: 'Task not found' };
+  }
+};

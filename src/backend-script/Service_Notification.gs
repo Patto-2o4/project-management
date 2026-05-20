@@ -1,37 +1,34 @@
 /**
- * @fileOverview Module xử lý thông báo đa kênh.
+ * Tự động hóa thông báo (Discord & Email)
  */
 
-const NOTIFY_COLORS = {
-  SUCCESS: 3066993, // Green
-  ERROR: 15158332, // Red
-  INFO: 3447003    // Blue
+const Service_Notification = {
+  sendDiscord: function(message) {
+    const props = PropertiesService.getScriptProperties();
+    const url = props.getProperty('DISCORD_WEBHOOK');
+    if (!url) return;
+
+    const payload = {
+      embeds: [{
+        title: "Patto Drive v2 Update",
+        description: message,
+        color: 0x1a73e8,
+        timestamp: new Date().toISOString()
+      }]
+    };
+
+    UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify(payload)
+    });
+  },
+
+  sendEmail: function(task) {
+    const email = Session.getActiveUser().getEmail();
+    const subject = `[Patto] Task mới: ${task.title}`;
+    const body = `Chào bạn,\n\nMột task mới đã được tạo:\n\nTiêu đề: ${task.title}\nMô tả: ${task.description}\nƯu tiên: ${task.priority}\n\nXem tại: ${Service_Sheet.getSpreadsheet().getUrl()}`;
+    
+    MailApp.sendEmail(email, subject, body);
+  }
 };
-
-function sendDiscordEmbed(title, description, color = NOTIFY_COLORS.INFO) {
-  const url = CONFIG.DISCORD_WEBHOOK_URL;
-  if (!url) throw new Error("Chưa cấu hình Discord Webhook URL");
-
-  const payload = {
-    embeds: [{
-      title: title,
-      description: description,
-      color: color,
-      timestamp: new Date().toISOString(),
-      footer: { text: "Patto Drive v2 | Google Ecosystem" }
-    }]
-  };
-
-  const options = {
-    method: "post",
-    contentType: "application/json",
-    payload: JSON.stringify(payload)
-  };
-
-  UrlFetchApp.fetch(url, options);
-}
-
-function sendEmailAlert(subject, body) {
-  const email = Session.getActiveUser().getEmail();
-  MailApp.sendEmail(email, subject, body);
-}

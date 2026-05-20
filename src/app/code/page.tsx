@@ -2,9 +2,10 @@
 
 import Navigation from '@/components/Navigation';
 import CodeDisplay from '@/components/CodeDisplay';
-import { Terminal, FileCode2, Command, Globe, Info } from 'lucide-react';
+import { Terminal, FileCode2, Command, Globe, Info, ExternalLink, Zap } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from '@/components/ui/button';
 
 export default function CodePage() {
   const claspSetup = `# 1. Cài đặt clasp toàn cục
@@ -19,17 +20,15 @@ clasp create --title "Patto_Drive_v2_Backend" --type webapp
 # 4. Đẩy code từ src/backend-script/ lên Cloud
 clasp push`;
 
-  const backendCode = `/**
- * Entry point for the Patto Drive v2 API
- */
-function doGet(e) {
-  const action = e.parameter.action || 'getTasks';
-  // ... Logic xử lý GET ...
-}
-
-function doPost(e) {
-  const postData = JSON.parse(e.postData.contents);
-  // ... Logic xử lý POST ...
+  const manifestCode = `{
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "dependencies": {},
+  "webapp": {
+    "executeAs": "USER_DEPLOYING",
+    "access": "ANYONE_ANONYMOUS"
+  },
+  "exceptionLogging": "STACKDRIVER",
+  "runtimeVersion": "V8"
 }`;
 
   return (
@@ -38,8 +37,17 @@ function doPost(e) {
       
       <header className="pt-24 pb-10 border-b border-slate-100 bg-white">
         <div className="container mx-auto px-4">
-          <h1 className="text-3xl font-extrabold text-slate-900">Backend & Clasp</h1>
-          <p className="text-sm text-slate-500 font-medium">Đồng bộ mã nguồn trực tiếp từ dự án này lên Google Apps Script.</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Deployment Center</h1>
+              <p className="text-sm text-slate-500 font-medium mt-1">Triển khai Backend lên Google Apps Script bằng Clasp.</p>
+            </div>
+            <Button asChild variant="outline" className="rounded-xl border-slate-200 font-bold">
+              <a href="https://script.google.com/home" target="_blank" className="flex items-center gap-2">
+                GAS Home <ExternalLink className="w-4 h-4" />
+              </a>
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -47,7 +55,7 @@ function doPost(e) {
         <div className="grid lg:grid-cols-4 gap-8">
           <aside className="lg:col-span-1 space-y-4">
             <Alert className="bg-blue-50 border-blue-100 rounded-2xl">
-              <Command className="w-4 h-4 text-blue-600" />
+              <Zap className="w-4 h-4 text-blue-600" />
               <AlertTitle className="text-xs font-bold uppercase tracking-widest text-blue-600">Lưu ý Cloud</AlertTitle>
               <AlertDescription className="text-[11px] leading-relaxed text-blue-700 mt-1">
                 Sử dụng <code>--no-localhost</code> vì bạn đang code trên môi trường Cloud. Copy link được cung cấp vào trình duyệt để lấy mã xác thực.
@@ -57,12 +65,13 @@ function doPost(e) {
             <div className="p-5 rounded-2xl border border-slate-100 bg-white shadow-sm">
               <div className="flex items-center gap-2 mb-3 text-slate-400">
                 <FileCode2 className="w-4 h-4" />
-                <span className="text-[10px] font-bold uppercase tracking-widest">Cấu trúc thư mục</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest">Thư mục Backend</span>
               </div>
               <ul className="text-[11px] space-y-2 text-slate-600 font-medium">
-                <li>• <b className="text-slate-900">src/backend-script/</b>: Mã nguồn .gs</li>
-                <li>• <b className="text-slate-900">.claspignore</b>: File loại trừ Next.js</li>
-                <li>• <b className="text-slate-900">appsscript.json</b>: Cấu hình manifest</li>
+                <li>• <b className="text-slate-900">API_Main.gs</b>: Router chính</li>
+                <li>• <b className="text-slate-900">Service_Sheet.gs</b>: DB Logic</li>
+                <li>• <b className="text-slate-900">Service_Drive.gs</b>: File Logic</li>
+                <li>• <b className="text-slate-900">Service_Notification.gs</b>: Discord</li>
               </ul>
             </div>
           </aside>
@@ -71,33 +80,40 @@ function doPost(e) {
             <Tabs defaultValue="setup" className="w-full">
               <TabsList className="bg-slate-100 p-1 rounded-xl mb-6">
                 <TabsTrigger value="setup" className="text-xs rounded-lg px-6 font-bold">1. Setup Clasp</TabsTrigger>
-                <TabsTrigger value="backend" className="text-xs rounded-lg px-6 font-bold">2. Xem Mã Nguồn</TabsTrigger>
+                <TabsTrigger value="manifest" className="text-xs rounded-lg px-6 font-bold">2. Manifest Config</TabsTrigger>
               </TabsList>
               
               <TabsContent value="setup" className="space-y-6">
-                <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
-                  <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-slate-900">
-                    <Terminal className="w-5 h-5 text-blue-600" /> Quy trình Triển khai
+                <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
+                  <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-slate-900">
+                    <Terminal className="w-5 h-5 text-blue-600" /> Quy trình Triển khai $0
                   </h2>
                   <CodeDisplay code={claspSetup} language="bash" title="Terminal commands" />
-                  <div className="mt-6 p-4 rounded-xl bg-amber-50 border border-amber-100 flex gap-3">
-                    <Info className="w-5 h-5 text-amber-600 flex-shrink-0" />
-                    <p className="text-xs text-amber-700 font-medium leading-relaxed">
-                      Lệnh <code>clasp push</code> sẽ tự động đọc file <code>.claspignore</code> để chỉ đẩy mã nguồn trong <code>src/backend-script/</code> lên Drive, bỏ qua toàn bộ code Next.js nặng nề.
-                    </p>
+                  
+                  <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="p-5 rounded-2xl bg-amber-50 border border-amber-100">
+                      <h4 className="text-xs font-bold uppercase tracking-widest text-amber-600 mb-2">Bước quan trọng</h4>
+                      <p className="text-[11px] text-amber-700 font-medium leading-relaxed">
+                        Mở Google Apps Script API tại <a href="https://script.google.com/home/usersettings" target="_blank" className="underline">User Settings</a> và bật trạng thái <b>ON</b> để Clasp có quyền ghi file.
+                      </p>
+                    </div>
+                    <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100">
+                      <h4 className="text-xs font-bold uppercase tracking-widest text-slate-600 mb-2">Sau khi Push</h4>
+                      <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
+                        Vào dashboard GAS, chọn <b>Deploy > New Deployment</b> để lấy URL Web App dán vào cài đặt Frontend.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </TabsContent>
               
-              <TabsContent value="backend">
-                <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+              <TabsContent value="manifest">
+                <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
                   <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-slate-900">
-                    <Globe className="w-5 h-5 text-blue-600" /> API_Main.gs
+                    <Globe className="w-5 h-5 text-blue-600" /> appsscript.json
                   </h2>
-                  <CodeDisplay code={backendCode} language="javascript" title="Main Entrypoint (Pre-configured)" />
-                  <p className="mt-4 text-xs text-slate-500 italic">
-                    * Mã nguồn đầy đủ đã có sẵn trong thư mục <code>src/backend-script/</code> của bạn.
-                  </p>
+                  <p className="text-sm text-slate-500 mb-6 font-medium">File cấu hình bắt buộc để xác định quyền hạn của Web App.</p>
+                  <CodeDisplay code={manifestCode} language="json" title="Manifest (Auto-pushed)" />
                 </div>
               </TabsContent>
             </Tabs>

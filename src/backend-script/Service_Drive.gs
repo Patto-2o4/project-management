@@ -1,51 +1,38 @@
 /**
- * @fileOverview Module xử lý Google Drive 2 chiều.
+ * Quản lý tệp tin trực tiếp trên Google Drive
  */
 
-function getDriveStructure() {
-  const root = DriveApp.getRootFolder();
-  const folders = root.getFolders();
-  const files = root.getFiles();
-  
-  const result = {
-    folders: [],
-    files: []
-  };
+const Service_Drive = {
+  getFiles: function(folderId) {
+    const folder = folderId ? DriveApp.getFolderById(folderId) : DriveApp.getRootFolder();
+    const files = folder.getFiles();
+    const folders = folder.getFolders();
+    
+    let results = {
+      files: [],
+      folders: []
+    };
 
-  // Lấy 10 thư mục gần nhất
-  let count = 0;
-  while (folders.hasNext() && count < 10) {
-    const f = folders.next();
-    result.folders.push({
-      id: f.getId(),
-      name: f.getName(),
-      items: "Đang tính toán..."
-    });
-    count++;
+    while (folders.hasNext()) {
+      let f = folders.next();
+      results.folders.push({
+        id: f.getId(),
+        name: f.getName(),
+        items: '---'
+      });
+    }
+
+    while (files.hasNext()) {
+      let f = files.next();
+      results.files.push({
+        id: f.getId(),
+        name: f.getName(),
+        size: (f.getSize() / (1024 * 1024)).toFixed(2) + ' MB',
+        date: Utilities.formatDate(f.getLastUpdated(), "GMT+7", "dd/MM/yyyy"),
+        type: f.getMimeType()
+      });
+    }
+
+    return results;
   }
-
-  // Lấy 10 tệp gần nhất
-  count = 0;
-  while (files.hasNext() && count < 10) {
-    const f = files.next();
-    result.files.push({
-      id: f.getId(),
-      name: f.getName(),
-      size: (f.getSize() / 1024 / 1024).toFixed(2) + " MB",
-      date: f.getLastUpdated().toLocaleDateString(),
-      type: f.getMimeType()
-    });
-    count++;
-  }
-
-  return result;
-}
-
-function syncItemName(id, newName, isFolder) {
-  if (isFolder) {
-    DriveApp.getFolderById(id).setName(newName);
-  } else {
-    DriveApp.getFileById(id).setName(newName);
-  }
-  return { status: "success", message: "Đã cập nhật tên trên Drive" };
-}
+};

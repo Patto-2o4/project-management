@@ -1,44 +1,52 @@
 /**
- * @fileOverview Entry point for the Web App.
- * Handles incoming GET and POST requests.
+ * Patto Drive v2 - Main Entry Point
+ * Xử lý các yêu cầu HTTP từ Web App
  */
 
 function doGet(e) {
+  const action = e.parameter.action;
+  
   try {
-    const action = e.parameter.action || 'getTasks';
-    
-    switch (action) {
+    switch(action) {
       case 'getTasks':
-        const tasks = Service_Sheet.getAllTasks();
-        return Service_Utils.createJsonResponse(tasks);
-      case 'ping':
-        return Service_Utils.createJsonResponse({ status: "success", message: "Patto Drive v2 is Online" });
+        return createResponse(Service_Sheet.getTasks());
+      case 'getDrive':
+        return createResponse(Service_Drive.getFiles(e.parameter.folderId));
+      case 'getCalendar':
+        return createResponse(Service_Ecosystem.getEvents());
       default:
-        return Service_Utils.createJsonResponse({ status: "error", message: "Invalid action" }, 400);
+        return createResponse({ status: 'ok', message: 'Patto API is running' });
     }
-  } catch (error) {
-    return Service_Utils.createJsonResponse({ status: "error", message: error.toString() }, 500);
+  } catch (err) {
+    return createResponse({ status: 'error', message: err.toString() }, 500);
   }
 }
 
 function doPost(e) {
-  try {
-    const postData = JSON.parse(e.postData.contents);
-    const action = postData.action;
+  const data = JSON.parse(e.postData.contents);
+  const action = data.action;
 
-    switch (action) {
+  try {
+    switch(action) {
       case 'createTask':
-        const newTask = Service_Sheet.addTask(postData.payload);
-        // Optional: Send Discord notification
-        // Service_Notification.sendDiscord(newTask);
-        return Service_Utils.createJsonResponse({ status: "success", data: newTask });
-      case 'updateStatus':
-        const updated = Service_Sheet.updateTaskStatus(postData.payload.id, postData.payload.status);
-        return Service_Utils.createJsonResponse({ status: "success", data: updated });
+        const task = Service_Sheet.addTask(data.payload);
+        Service_Notification.sendDiscord(`🚀 **Task Mới:** ${task.title}`);
+        Service_Notification.sendEmail(task);
+        return createResponse(task);
+      case 'updateTaskStatus':
+        return createResponse(Service_Sheet.updateStatus(data.payload.id, data.payload.status));
+      case 'testDiscord':
+        Service_Notification.sendDiscord("🔔 **Test Connection:** Patto Drive v2 đã kết nối thành công!");
+        return createResponse({ status: 'success' });
       default:
-        return Service_Utils.createJsonResponse({ status: "error", message: "Invalid action" }, 400);
+        return createResponse({ status: 'error', message: 'Unknown action' }, 400);
     }
-  } catch (error) {
-    return Service_Utils.createJsonResponse({ status: "error", message: error.toString() }, 500);
+  } catch (err) {
+    return createResponse({ status: 'error', message: err.toString() }, 500);
   }
+}
+
+function createResponse(data, code = 200) {
+  return ContentService.createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
 }
