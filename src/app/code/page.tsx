@@ -7,16 +7,17 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function CodePage() {
-  const claspSetup = `# 1. Cài đặt clasp
+  const claspSetup = `# 1. Cài đặt clasp toàn cục
 npm install -g @google/clasp
 
-# 2. Đăng nhập Google
-clasp login
+# 2. Đăng nhập Google (Dành cho Cloud Workstations)
+# Copy link trả về dán vào trình duyệt, sau đó dán mã code vào terminal
+clasp login --no-localhost --open-browser=false
 
-# 3. Kết nối với Apps Script dự án
-clasp create --title "Patto Drive Backend" --rootDir ./src/backend-script --type webapp
+# 3. Tạo mới và kết nối dự án Apps Script
+clasp create --title "Patto_Drive_v2_Backend" --type webapp
 
-# 4. Đẩy code lên (Tự động bỏ qua Next.js nhờ .claspignore)
+# 4. Đẩy code từ thư mục src/backend-script lên Cloud
 clasp push`;
 
   const apiSample = `// Ví dụ gọi API từ Frontend Next.js
@@ -29,7 +30,8 @@ const updateTask = async (id, newStatus) => {
     body: JSON.stringify({
       action: 'update',
       id: id,
-      taskData: { status: newStatus, updatedAt: new Date().toISOString() }
+      status: newStatus,
+      updatedAt: new Date().toISOString()
     })
   });
   return await response.json();
@@ -43,7 +45,7 @@ const updateTask = async (id, newStatus) => {
         <div className="container mx-auto px-4">
           <h1 className="text-4xl font-headline font-bold mb-4">Môi trường Clasp & Backend</h1>
           <p className="text-lg text-muted-foreground max-w-2xl">
-            Tách biệt hoàn toàn mã nguồn Frontend và Backend Script thông qua cấu trúc thư mục độc lập.
+            Sử dụng Clasp để đồng bộ mã nguồn Backend Patto Drive v2 trực tiếp từ môi trường phát triển Cloud.
           </p>
         </div>
       </header>
@@ -53,9 +55,9 @@ const updateTask = async (id, newStatus) => {
           <aside className="lg:col-span-1 space-y-6">
             <Alert className="bg-indigo-500/10 border-indigo-500/20">
               <Command className="h-4 w-4 text-indigo-400" />
-              <AlertTitle className="text-indigo-400 font-bold text-xs uppercase tracking-widest">CI/CD Workflow</AlertTitle>
+              <AlertTitle className="text-indigo-400 font-bold text-xs uppercase tracking-widest">Lưu ý Cloud Login</AlertTitle>
               <AlertDescription className="text-[11px] opacity-70 leading-relaxed">
-                Sử dụng lệnh <code>clasp push</code> để đồng bộ duy nhất thư mục <code>src/backend-script</code>.
+                Khi dùng Cloud Workstations, bạn <strong>bắt buộc</strong> dùng cờ <code>--no-localhost</code> để lấy mã xác thực thủ công.
               </AlertDescription>
             </Alert>
             
@@ -66,7 +68,7 @@ const updateTask = async (id, newStatus) => {
               <ul className="text-[11px] space-y-3 opacity-70">
                 <li>• <strong>src/backend-script/</strong>: Toàn bộ code .gs</li>
                 <li>• <strong>.claspignore</strong>: File lọc dữ liệu đẩy</li>
-                <li>• <strong>src/app/</strong>: Giao diện Next.js</li>
+                <li>• <strong>src/app/</strong>: Giao diện Next.js (Bị bỏ qua khi push)</li>
               </ul>
             </div>
           </aside>
@@ -81,7 +83,7 @@ const updateTask = async (id, newStatus) => {
               <TabsContent value="setup">
                 <div className="flex items-center gap-3 mb-6">
                   <Terminal className="w-5 h-5 text-primary" />
-                  <h2 className="text-2xl font-headline font-bold">Quy trình đồng bộ</h2>
+                  <h2 className="text-2xl font-headline font-bold">Quy trình đồng bộ Cloud</h2>
                 </div>
                 <CodeDisplay code={claspSetup} language="bash" title="Terminal Setup" />
               </TabsContent>
