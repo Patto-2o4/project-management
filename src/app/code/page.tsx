@@ -1,142 +1,103 @@
-
 "use client"
 
 import Navigation from '@/components/Navigation';
 import CodeDisplay from '@/components/CodeDisplay';
-import { Terminal, Shield, MessageSquare, Clock, Info } from 'lucide-react';
+import { Terminal, Shield, MessageSquare, Clock, Info, FileCode2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function CodePage() {
-  const codeGs = `/**
- * Zero-Cost Tasker Backend (Engine V1.0)
- * Hạ tầng Database phi tập trung trên Google Drive
+  const codeModular = `/**
+ * MODULE 1: Config.gs
+ * Lưu trữ các hằng số và cấu hình tập trung.
  */
+const CONFIG = {
+  SHEET_ID: "ID_GOOGLE_SHEET_CUA_BAN", // <<< THAY THẾ ID CỦA BẠN VÀO ĐÂY
+  SHEET_NAME_PROJECTS: "projects"
+};
 
-const SHEET_NAME = "tasks";
-const CONFIG_SHEET = "config";
-
-function doGet(e) {
-  const action = e.parameter.action;
-  if (action === "fetch") return fetchTasks();
-  return ContentService.createTextOutput("Zero-Cost API is Live.").setMimeType(ContentService.MimeType.TEXT);
+/**
+ * MODULE 2: Service_Sheet.gs
+ * Trừu tượng hóa mọi tương tác với Google Sheet.
+ */
+function getRawDataFromSheet(sheetName) {
+  const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) throw new Error("Không tìm thấy sheet: " + sheetName);
+  return sheet.getDataRange().getValues();
 }
 
 /**
- * Xử lý Requests POST từ Web App và Discord Interactions
+ * MODULE 3: Service_DataTransformer.gs
+ * Bộ não xử lý: Chuyển đổi dữ liệu thô sang JSON cấu trúc.
  */
-function doPost(e) {
-  try {
-    const postData = e.postData.contents;
-    const data = JSON.parse(postData);
-    
-    // 1. XỬ LÝ DISCORD INTERACTION (Nút bấm trên tin nhắn)
-    if (data.type === 3) { // Interaction Type: Message Component
-      const taskId = data.data.custom_id; // Giả định custom_id chính là Task ID
-      updateTaskStatus(taskId, "done");
-      
-      return ContentService.createTextOutput(JSON.stringify({
-        type: 4, // Callback Type: Channel Message with Source
-        data: { 
-          content: "✅ Task #" + taskId + " đã được hoàn thành trực tiếp từ Discord!" 
-        }
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-    
-    // 2. XỬ LÝ LỆNH TỪ FRONTEND
-    if (data.action === "create") return createTask(data.data);
-    if (data.action === "update") return updateTaskStatus(data.id, data.status);
-
-  } catch (err) {
-    return ContentService.createTextOutput("Error: " + err.toString());
-  }
-}
-
-/**
- * Gửi báo cáo hàng ngày (7:00 AM)
- */
-function sendDailyBrief() {
-  const tasks = getActiveTasks();
-  const webhookUrl = getDiscordWebhook();
+function transformProjectData(rawData) {
+  if (!rawData || rawData.length === 0) return [];
   
-  if (!webhookUrl || tasks.length === 0) return;
-  
-  const embeds = [{
-    title: "☀️ BẢN TIN BUỔI SÁNG - " + Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy"),
-    description: "Dưới đây là các đầu việc cần xử lý hôm nay:",
-    color: 6512891, // Indigo color
-    fields: tasks.slice(0, 5).map(t => ({
-      name: (t.priority === "bug" ? "🔴 " : t.priority === "feature" ? "🟣 " : "🔵 ") + t.title,
-      value: t.description.substring(0, 100) + "...",
-      inline: false
-    })),
-    footer: { text: "Hệ thống quản lý $0/tháng" }
-  }];
-  
-  // Discord Component: Nút bấm hoàn thành cho Task đầu tiên (Demo)
-  const components = [{
-    type: 1,
-    components: [{
-      type: 2,
-      label: "Hoàn thành Task #" + tasks[0].id,
-      style: 3, // Green button
-      custom_id: tasks[0].id
-    }]
-  }];
-  
-  UrlFetchApp.fetch(webhookUrl, {
-    method: "POST",
-    contentType: "application/json",
-    payload: JSON.stringify({
-      content: "@everyone Chào buổi sáng! Kiểm tra Kanban board nhé.",
-      embeds: embeds,
-      components: tasks.length > 0 ? components : []
-    })
-  });
-}
-
-// --- HÀM DATABASE ---
-
-function fetchTasks() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-  const values = sheet.getDataRange().getValues();
-  const headers = values[0];
-  const data = values.slice(1).map(row => {
+  const headers = rawData[0];
+  return rawData.slice(1).map(row => {
     let obj = {};
-    headers.forEach((h, i) => obj[h] = row[i]);
+    headers.forEach((h, i) => {
+      let val = row[i];
+      
+      // Chuyển đổi tools (chuỗi phẩy -> mảng)
+      if (h === 'tools' && typeof val === 'string') {
+        val = val.split(',').map(s => s.trim());
+      }
+      
+      // Parse JSON fields (process_json, technicalSpecs_json)
+      if ((h === 'process_json' || h === 'technicalSpecs_json') && typeof val === 'string') {
+        try {
+          val = JSON.parse(val);
+        } catch (e) {
+          val = h === 'process_json' ? [] : {};
+        }
+      }
+      
+      // Chuyển đổi Boolean (TRUE/FALSE từ Sheet)
+      if (h === 'isFeatured') {
+        val = String(val).toUpperCase() === 'TRUE';
+      }
+      
+      obj[h] = val;
+    });
     return obj;
   });
-  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function updateTaskStatus(id, status) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-  const data = sheet.getDataRange().getValues();
-  for (let i = 1; i < data.length; i++) {
-    if (data[i][0] == id) {
-      sheet.getRange(i + 1, 3).setValue(status); // Cột 3 là Status
-      break;
-    }
+/**
+ * MODULE 4: Utils.gs
+ * Các hàm tiện ích dùng chung (Response, CORS).
+ */
+function createJsonResponse(data) {
+  return ContentService.createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON)
+    .addHeader("Access-Control-Allow-Origin", "*"); // Cho phép CORS
+}
+
+/**
+ * MODULE 5: API_Main.gs
+ * Entrypoint điều phối luồng hoạt động của API.
+ */
+function doGet(e) {
+  try {
+    // 1. Lấy dữ liệu thô
+    const rawData = getRawDataFromSheet(CONFIG.SHEET_NAME_PROJECTS);
+    
+    // 2. Chuyển đổi sang JSON cấu trúc
+    const transformedData = transformProjectData(rawData);
+    
+    // 3. Trả về Response
+    return createJsonResponse(transformedData);
+    
+  } catch (error) {
+    Logger.log(error);
+    return createJsonResponse({
+      status: "error",
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
   }
-  return ContentService.createTextOutput("Success").setMimeType(ContentService.MimeType.TEXT);
-}
-
-function getDiscordWebhook() {
-  const configSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG_SHEET);
-  return configSheet.getRange("B1").getValue();
-}
-
-function getActiveTasks() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-  const data = sheet.getDataRange().getValues();
-  const headers = data[0];
-  return data.slice(1)
-    .map(row => {
-      let obj = {};
-      headers.forEach((h, i) => obj[h] = row[i]);
-      return obj;
-    })
-    .filter(t => t.status !== "done");
 }`;
 
   return (
@@ -145,9 +106,9 @@ function getActiveTasks() {
       
       <header className="pt-32 pb-12 bg-indigo-500/5 border-b border-white/5">
         <div className="container mx-auto px-4">
-          <h1 className="text-4xl font-headline font-bold mb-4">Mã nguồn Backend</h1>
+          <h1 className="text-4xl font-headline font-bold mb-4">Kiến Trúc Modular API</h1>
           <p className="text-lg text-muted-foreground max-w-2xl">
-            Copy đoạn mã này vào Google Apps Script để kích hoạt hệ thống cơ sở dữ liệu phi tập trung.
+            Hệ thống được chia thành 5 module riêng biệt để đảm bảo code sạch sẽ và dễ bảo trì.
           </p>
         </div>
       </header>
@@ -156,35 +117,39 @@ function getActiveTasks() {
         <div className="grid lg:grid-cols-4 gap-12">
           <aside className="lg:col-span-1 space-y-6">
             <Alert className="bg-indigo-500/10 border-indigo-500/20">
-              <Clock className="h-4 w-4 text-indigo-400" />
-              <AlertTitle className="text-indigo-400 font-bold text-xs uppercase tracking-widest">Tự động hóa</AlertTitle>
+              <Shield className="h-4 w-4 text-indigo-400" />
+              <AlertTitle className="text-indigo-400 font-bold text-xs uppercase tracking-widest">Bảo mật</AlertTitle>
               <AlertDescription className="text-[11px] opacity-70 leading-relaxed">
-                Thiết lập <strong>Time-driven trigger</strong> cho hàm <code>sendDailyBrief</code> chạy lúc 7:00 AM để nhận thông báo Discord.
+                Khi deploy Web App, hãy chọn <strong>Execute as: Me</strong> và <strong>Access: Anyone</strong> để kích hoạt Public API.
               </AlertDescription>
             </Alert>
             
             <div className="p-6 rounded-2xl border border-white/10 bg-secondary/20">
               <h3 className="font-bold mb-4 flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                <MessageSquare className="w-4 h-4 text-primary" /> Webhooks
+                <FileCode2 className="w-4 h-4 text-primary" /> Module List
               </h3>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Đừng quên tạo sheet <code>config</code> và dán link Webhook vào ô <strong>B1</strong> để hệ thống có thể gửi tin nhắn.
-              </p>
+              <ul className="text-[11px] space-y-3 opacity-70">
+                <li>• <strong>API_Main.gs</strong>: Điều phối luồng.</li>
+                <li>• <strong>Service_Sheet.gs</strong>: Đọc dữ liệu thô.</li>
+                <li>• <strong>Service_DataTransformer.gs</strong>: Brain logic.</li>
+                <li>• <strong>Utils.gs</strong>: JSON & CORS.</li>
+                <li>• <strong>Config.gs</strong>: Cấu hình ID/Name.</li>
+              </ul>
             </div>
           </aside>
 
           <div className="lg:col-span-3">
             <Tabs defaultValue="code" className="w-full">
               <TabsList className="mb-6 bg-secondary/50 border border-white/5">
-                <TabsTrigger value="code" className="text-xs">Code.gs</TabsTrigger>
+                <TabsTrigger value="code" className="text-xs">Mã Nguồn Module (.gs)</TabsTrigger>
                 <TabsTrigger value="manifest" className="text-xs">appsscript.json</TabsTrigger>
               </TabsList>
               <TabsContent value="code">
                 <div className="flex items-center gap-3 mb-6">
                   <Terminal className="w-5 h-5 text-primary" />
-                  <h2 className="text-2xl font-headline font-bold">Logics xử lý chính</h2>
+                  <h2 className="text-2xl font-headline font-bold">Mã nguồn đồng bộ</h2>
                 </div>
-                <CodeDisplay code={codeGs} language="javascript" title="Google Apps Script Engine" />
+                <CodeDisplay code={codeModular} language="javascript" title="Modular CMS Engine" />
               </TabsContent>
               <TabsContent value="manifest">
                 <CodeDisplay code={`{
@@ -192,7 +157,7 @@ function getActiveTasks() {
   "dependencies": {},
   "webapp": {
     "executeAs": "USER_DEPLOYING",
-    "access": "ANYONE"
+    "access": "ANYONE_ANONYMOUS"
   },
   "exceptionLogging": "STACKDRIVER",
   "runtimeVersion": "V8"

@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Sheet Portfolio API | Headless CMS',
-  description: 'Deploy a high-performance headless CMS using Google Sheets and Apps Script.',
+  description: 'Triển khai Headless CMS hiệu năng cao sử dụng Google Sheets và Apps Script với chi phí $0/tháng.',
 };
 
 export default function RootLayout({
@@ -12,7 +12,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="vi" className="dark">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

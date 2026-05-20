@@ -1,8 +1,7 @@
 import Navigation from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Zap, ShieldCheck, Share2, ArrowRight, MessageSquare, Database } from 'lucide-react';
+import { Zap, ShieldCheck, Share2, ArrowRight, Database, Code2 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -19,25 +18,25 @@ export default function Home() {
         <section className="container mx-auto px-4 mb-32 pt-16 lg:flex lg:items-center lg:gap-16">
           <div className="lg:w-1/2 text-center lg:text-left">
             <div className="inline-flex items-center gap-2 mb-6 px-4 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-bold uppercase tracking-[0.2em]">
-              <Database className="w-3 h-3" /> Chi phí vận hành $0/tháng
+              <Database className="w-3 h-3" /> Headless CMS $0/tháng
             </div>
             <h1 className="text-5xl lg:text-7xl font-headline font-extrabold mb-8 leading-[1.1] tracking-tight">
-              Quản lý Task <br /> 
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-600">Phi Tập Trung.</span>
+              Biến Google Sheets <br /> 
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-600">Thành API Engine.</span>
             </h1>
             <p className="text-xl text-muted-foreground mb-10 max-w-xl mx-auto lg:mx-0 leading-relaxed font-light">
-              Bảng Kanban hiệu năng cao sử dụng Google Drive làm database. 
-              Riêng tư, bảo mật và hoàn toàn miễn phí mãi mãi.
+              Xây dựng Portfolio hoặc Ứng dụng của bạn với hạ tầng miễn phí mãi mãi. 
+              Module hóa mã nguồn, JSON hóa dữ liệu và bảo mật tuyệt đối.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
               <Button asChild size="lg" className="bg-primary hover:bg-primary/90 px-10 h-14 rounded-full text-xs uppercase font-bold tracking-widest shadow-xl shadow-primary/20">
-                <Link href="/dashboard" className="flex items-center gap-2">
-                  Bắt đầu ngay <ArrowRight className="w-4 h-4" />
+                <Link href="/code" className="flex items-center gap-2">
+                  Lấy Mã Nguồn <ArrowRight className="w-4 h-4" />
                 </Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="border-white/10 hover:bg-white/5 h-14 px-10 rounded-full text-xs uppercase font-bold tracking-widest">
                 <Link href="/guide" className="flex items-center gap-2">
-                  Xem cơ chế hoạt động
+                  Xem Hướng Dẫn
                 </Link>
               </Button>
             </div>
@@ -57,17 +56,16 @@ export default function Home() {
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent"></div>
               
-              {/* Floating UI Element */}
               <div className="absolute bottom-8 left-8 right-8 glass-morphism p-6 rounded-2xl shadow-2xl border-white/5 animate-in slide-in-from-bottom-10 duration-1000">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
-                    <span className="text-[10px] font-bold uppercase tracking-widest opacity-70">Google Sheets Syncing...</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest opacity-70">Modular API Status: Active</span>
                   </div>
-                  <Badge className="bg-indigo-500/20 text-indigo-400 border-indigo-500/30 text-[9px]">0ms Latency</Badge>
+                  <Badge className="bg-indigo-500/20 text-indigo-400 border-indigo-500/30 text-[9px]">JSON Ready</Badge>
                 </div>
-                <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden">
-                  <div className="h-full w-2/3 bg-primary animate-progress"></div>
+                <div className="font-code text-[10px] text-blue-200 opacity-80 overflow-hidden whitespace-nowrap">
+                  {`{ "id": 1, "status": "200 OK", "data": "Sheet Content" }`}
                 </div>
               </div>
             </div>
@@ -80,21 +78,21 @@ export default function Home() {
             <div className="grid md:grid-cols-2 gap-12">
               <div className="space-y-6">
                 <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 flex items-center justify-center border border-indigo-500/20">
-                  <Zap className="w-6 h-6 text-indigo-400" />
+                  <Code2 className="w-6 h-6 text-indigo-400" />
                 </div>
-                <h3 className="text-2xl font-headline font-bold">Optimistic UI Pipeline</h3>
+                <h3 className="text-2xl font-headline font-bold">Kiến Trúc Module Hóa</h3>
                 <p className="text-muted-foreground leading-relaxed font-light">
-                  Mọi thay đổi trên giao diện diễn ra tức thì trong vòng 0ms. Hệ thống tự động đồng bộ ngầm với Google Sheets, đảm bảo trải nghiệm mượt mà nhất có thể.
+                  Mã nguồn Google Apps Script được chia thành 5 module: Config, Service, Transformer, Utils và Main. Dễ dàng bảo trì và mở rộng tính năng.
                 </p>
               </div>
 
               <div className="space-y-6">
                 <div className="w-12 h-12 rounded-2xl bg-purple-500/20 flex items-center justify-center border border-purple-500/20">
-                  <MessageSquare className="w-6 h-6 text-purple-400" />
+                  <Zap className="w-6 h-6 text-purple-400" />
                 </div>
-                <h3 className="text-2xl font-headline font-bold">Discord Loop</h3>
+                <h3 className="text-2xl font-headline font-bold">Data Transformer</h3>
                 <p className="text-muted-foreground leading-relaxed font-light">
-                  Nhận báo cáo công việc hàng ngày qua Discord. Tương tác trực tiếp bằng nút bấm trên tin nhắn để cập nhật trạng thái task mà không cần mở trình duyệt.
+                  Tự động chuyển đổi chuỗi JSON, mảng tags và định dạng Boolean ngay từ Backend. Frontend nhận về dữ liệu sạch 100%.
                 </p>
               </div>
               
@@ -102,19 +100,19 @@ export default function Home() {
                 <div className="w-12 h-12 rounded-2xl bg-blue-500/20 flex items-center justify-center border border-blue-500/20">
                   <ShieldCheck className="w-6 h-6 text-blue-400" />
                 </div>
-                <h3 className="text-2xl font-headline font-bold">Privacy by Design</h3>
+                <h3 className="text-2xl font-headline font-bold">CORS Enabled</h3>
                 <p className="text-muted-foreground leading-relaxed font-light">
-                  Dữ liệu của bạn thuộc về bạn. Không có cơ sở dữ liệu trung tâm, không có rủi ro rò rỉ dữ liệu quy mô lớn. Mọi thứ được lưu trữ trên Google Drive cá nhân.
+                  API hỗ trợ sẵn Headers CORS, cho phép bạn gọi dữ liệu từ bất kỳ tên miền nào mà không bị chặn bởi trình duyệt.
                 </p>
               </div>
 
               <div className="space-y-6">
                 <div className="w-12 h-12 rounded-2xl bg-green-500/20 flex items-center justify-center border border-green-500/20">
-                  <Database className="w-6 h-6 text-green-400" />
+                  <Share2 className="w-6 h-6 text-green-400" />
                 </div>
-                <h3 className="text-2xl font-headline font-bold">Decentralized SaaS</h3>
+                <h3 className="text-2xl font-headline font-bold">Public Endpoint</h3>
                 <p className="text-muted-foreground leading-relaxed font-light">
-                  Mô hình phần mềm mới: Nhà phát triển cung cấp công cụ, người dùng cung cấp hạ tầng. Kết quả là chi phí $0 cho cả hai bên.
+                  Triển khai dưới dạng Web App với quyền truy cập ẩn danh, biến Google Sheets thành một REST API công khai thực thụ.
                 </p>
               </div>
             </div>
@@ -127,27 +125,26 @@ export default function Home() {
           <div className="flex flex-col items-center md:items-start gap-4">
             <Link href="/" className="flex items-center gap-2 font-headline font-bold text-xl text-primary">
               <Zap className="w-6 h-6" />
-              <span>ZeroCost Tasker</span>
+              <span>Sheet API CMS</span>
             </Link>
             <p className="text-xs text-muted-foreground max-w-xs text-center md:text-left">
-              Xây dựng với Next.js, Google Sheets và niềm đam mê tối ưu hóa hạ tầng.
+              Hạ tầng API phi tập trung dựa trên hệ sinh thái Google.
             </p>
           </div>
           <div className="flex gap-12">
             <div className="flex flex-col gap-3">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Sản phẩm</span>
-              <Link href="/dashboard" className="text-sm hover:text-primary transition-colors">Dashboard</Link>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Tài nguyên</span>
               <Link href="/guide" className="text-sm hover:text-primary transition-colors">Hướng dẫn</Link>
+              <Link href="/reference" className="text-sm hover:text-primary transition-colors">Tài liệu API</Link>
             </div>
             <div className="flex flex-col gap-3">
               <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Backend</span>
               <Link href="/code" className="text-sm hover:text-primary transition-colors">Apps Script</Link>
-              <Link href="/settings" className="text-sm hover:text-primary transition-colors">Cài đặt</Link>
             </div>
           </div>
         </div>
         <div className="container mx-auto px-4 mt-16 pt-8 border-t border-white/5 text-center text-[10px] text-muted-foreground uppercase tracking-[0.3em]">
-          &copy; {new Date().getFullYear()} Decentralized SaaS Engine. All rights reserved.
+          &copy; {new Date().getFullYear()} Headless CMS Engine. All rights reserved.
         </div>
       </footer>
     </div>

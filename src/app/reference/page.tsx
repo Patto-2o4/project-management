@@ -6,13 +6,13 @@ import { Info } from 'lucide-react';
 
 export default function ReferencePage() {
   const schema = [
-    { field: "id", type: "String", desc: "Unique identifier for the project." },
-    { field: "title", type: "String", desc: "Display title of the project." },
-    { field: "tools", type: "Array<String>", desc: "Parsed from comma-separated string (e.g. 'React, TS')." },
-    { field: "isFeatured", type: "Boolean", desc: "Hard-coerced boolean value from Sheet." },
-    { field: "process_json", type: "Array/Object", desc: "Safely parsed JSON string. Defaults to [] if invalid." },
-    { field: "technicalSpecs_json", type: "Object", desc: "Safely parsed JSON string. Defaults to {} if invalid." },
-    { field: "*", type: "String/Number", desc: "Any other columns are returned as their raw values." },
+    { field: "id", type: "String/Number", desc: "ID duy nhất của dự án." },
+    { field: "title", type: "String", desc: "Tiêu đề hiển thị." },
+    { field: "tools", type: "Array<String>", desc: "Mảng được chuyển đổi từ chuỗi phẩy (VD: 'React, TS' -> ['React', 'TS'])." },
+    { field: "isFeatured", type: "Boolean", desc: "Giá trị boolean được ép kiểu tự động từ TRUE/FALSE trong Sheet." },
+    { field: "process_json", type: "Array/Object", desc: "Dữ liệu JSON được parse an toàn. Mặc định là [] nếu lỗi." },
+    { field: "technicalSpecs_json", type: "Object", desc: "Dữ liệu JSON được parse an toàn. Mặc định là {} nếu lỗi." },
+    { field: "*", type: "Bất kỳ", desc: "Các cột khác được giữ nguyên giá trị gốc từ Sheet." },
   ];
 
   return (
@@ -22,9 +22,9 @@ export default function ReferencePage() {
       <header className="pt-32 pb-12 bg-secondary/20 border-b border-white/5">
         <div className="container mx-auto px-4">
           <div className="max-w-3xl">
-            <h1 className="text-4xl font-headline font-bold mb-4">API Reference</h1>
+            <h1 className="text-4xl font-headline font-bold mb-4">Tài Liệu API</h1>
             <p className="text-lg text-muted-foreground">
-              Detailed documentation of data structures and response formats.
+              Chi tiết cấu trúc dữ liệu và các module xử lý phía Backend.
             </p>
           </div>
         </div>
@@ -35,25 +35,25 @@ export default function ReferencePage() {
           <div className="lg:col-span-2 space-y-12">
             <section>
               <h2 className="text-2xl font-headline font-bold mb-6">Endpoint Overview</h2>
-              <div className="p-4 rounded-lg bg-secondary font-code text-sm border border-white/5 flex items-center justify-between">
-                <div className="flex items-center gap-4">
+              <div className="p-4 rounded-lg bg-secondary font-code text-sm border border-white/5 flex items-center justify-between overflow-x-auto">
+                <div className="flex items-center gap-4 min-w-max">
                   <Badge className="bg-green-500 text-white hover:bg-green-600">GET</Badge>
                   <span className="text-blue-100">https://script.google.com/macros/s/XXXXX/exec</span>
                 </div>
               </div>
               <p className="mt-4 text-muted-foreground">
-                This is a public GET endpoint. It does not require authentication unless specified in your Apps Script sharing settings.
+                API công khai hỗ trợ CORS. Bạn có thể sử dụng <code>fetch()</code> hoặc <code>axios</code> từ bất kỳ Frontend nào.
               </p>
             </section>
 
             <section>
-              <h2 className="text-2xl font-headline font-bold mb-6">Data Schema</h2>
+              <h2 className="text-2xl font-headline font-bold mb-6">Cấu Trúc Dữ Liệu (Schema)</h2>
               <Table className="border border-white/5">
                 <TableHeader className="bg-secondary/50">
                   <TableRow>
-                    <TableHead className="font-bold text-accent">Field Name</TableHead>
-                    <TableHead className="font-bold text-accent">Data Type</TableHead>
-                    <TableHead className="font-bold text-accent">Description</TableHead>
+                    <TableHead className="font-bold text-accent">Trường Dữ Liệu</TableHead>
+                    <TableHead className="font-bold text-accent">Kiểu Dữ Liệu</TableHead>
+                    <TableHead className="font-bold text-accent">Mô Tả Xử Lý</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -73,9 +73,9 @@ export default function ReferencePage() {
             <section className="p-6 rounded-xl bg-primary/5 border border-primary/20 flex gap-4">
               <Info className="w-6 h-6 text-accent flex-shrink-0" />
               <div>
-                <h4 className="font-bold mb-2">A Note on Performance</h4>
+                <h4 className="font-bold mb-2">Lưu ý về Transformer</h4>
                 <p className="text-sm text-muted-foreground">
-                  Google Apps Script Web Apps have a slight cold-start latency. For production portfolios, consider using a stale-while-revalidate strategy or a simple fetch cache in your Next.js application to keep the experience snappy.
+                  Module <code>Service_DataTransformer.gs</code> sẽ tự động thực hiện các bước làm sạch dữ liệu. Bạn không cần thực hiện <code>JSON.parse</code> hay <code>split(',')</code> ở phía Client.
                 </p>
               </div>
             </section>
@@ -83,21 +83,21 @@ export default function ReferencePage() {
 
           <aside className="space-y-8">
             <div className="sticky top-24">
-              <h3 className="text-lg font-headline font-bold mb-4">Response Sample</h3>
+              <h3 className="text-lg font-headline font-bold mb-4">Mẫu Phản Hồi JSON</h3>
               <Card className="bg-card border-white/5 shadow-2xl">
                 <CardContent className="p-4 font-code text-[12px] overflow-x-auto">
                   <pre className="text-blue-200">
 {`[
   {
     "id": "1",
-    "title": "Project Alpha",
-    "tools": ["Figma", "Sass"],
+    "title": "Dự án Alpha",
+    "tools": ["Next.js", "Tailwind"],
     "isFeatured": true,
     "process_json": [
-      {"step": 1, "label": "Draft"}
+      {"step": 1, "status": "Done"}
     ],
     "technicalSpecs_json": {
-      "stack": "MERN"
+      "db": "Google Sheets"
     }
   }
 ]`}
