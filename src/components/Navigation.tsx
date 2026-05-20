@@ -3,17 +3,19 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { LayoutDashboard, Settings, BookOpen, FileCode, Zap, HardDrive, User } from 'lucide-react';
+import { LayoutDashboard, Settings, BookOpen, FileCode, Zap, HardDrive } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Navigation() {
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // Check for user session
+    setMounted(true);
     const checkUser = () => {
       const savedUser = localStorage.getItem('patto_user');
       if (savedUser) setUser(JSON.parse(savedUser));
@@ -21,7 +23,6 @@ export default function Navigation() {
     };
 
     checkUser();
-    // Listen for storage changes (for login/logout in other tabs/modals)
     window.addEventListener('storage', checkUser);
     return () => window.removeEventListener('storage', checkUser);
   }, [pathname]);
@@ -73,7 +74,9 @@ export default function Navigation() {
                 : 'border-transparent text-slate-500 hover:bg-slate-50'
             )}
           >
-            {user ? (
+            {!mounted ? (
+              <Skeleton className="h-7 w-7 rounded-full" />
+            ) : user ? (
               <Avatar className="h-7 w-7">
                 <AvatarImage src={user.picture} />
                 <AvatarFallback>{user.name?.[0]}</AvatarFallback>
@@ -84,7 +87,7 @@ export default function Navigation() {
               </div>
             )}
             <span className="text-xs font-bold hidden md:inline">
-              {user ? 'Profile' : 'Settings'}
+              {!mounted ? '...' : user ? 'Profile' : 'Settings'}
             </span>
           </Link>
         </div>

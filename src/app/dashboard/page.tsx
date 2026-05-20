@@ -1,12 +1,39 @@
+
 "use client"
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
+import dynamic from 'next/dynamic';
 import Navigation from '@/components/Navigation';
-import KanbanBoard from '@/components/KanbanBoard';
-import CreateTaskModal from '@/components/CreateTaskModal';
 import { Button } from '@/components/ui/button';
 import { Plus, Settings, RefreshCcw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+
+// Tải chậm KanbanBoard để giảm kích thước bundle ban đầu
+const KanbanBoard = dynamic(() => import('@/components/KanbanBoard'), {
+  ssr: false,
+  loading: () => <KanbanSkeleton />
+});
+
+const CreateTaskModal = dynamic(() => import('@/components/CreateTaskModal'), {
+  ssr: false
+});
+
+function KanbanSkeleton() {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="space-y-4">
+          <Skeleton className="h-6 w-32 rounded-full" />
+          <div className="bg-slate-50 rounded-2xl p-5 space-y-4 h-[600px]">
+            <Skeleton className="h-32 w-full rounded-xl" />
+            <Skeleton className="h-32 w-full rounded-xl" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const { toast } = useToast();
@@ -39,12 +66,14 @@ export default function DashboardPage() {
               <RefreshCcw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
               Đồng bộ
             </Button>
-            <CreateTaskModal>
-              <Button size="sm" className="rounded-full blue-gradient text-white border-none shadow-lg shadow-blue-100 px-6 font-bold h-10">
-                <Plus className="w-4 h-4 mr-2" />
-                Task Mới
-              </Button>
-            </CreateTaskModal>
+            <Suspense fallback={<Skeleton className="h-10 w-32 rounded-full" />}>
+              <CreateTaskModal>
+                <Button size="sm" className="rounded-full blue-gradient text-white border-none shadow-lg shadow-blue-100 px-6 font-bold h-10">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Task Mới
+                </Button>
+              </CreateTaskModal>
+            </Suspense>
             <Button variant="ghost" size="icon" asChild className="rounded-full hover:bg-slate-100 text-slate-400">
               <a href="/settings">
                 <Settings className="w-5 h-5" />
