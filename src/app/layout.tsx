@@ -14,7 +14,11 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Thay thế Client ID bằng ID thực tế của bạn từ Google Cloud Console
+  /**
+   * QUAN TRỌNG: Bạn CẦN thay thế giá trị dưới đây bằng Client ID thực tế của bạn 
+   * từ Google Cloud Console (https://console.cloud.google.com/).
+   * Nếu giữ nguyên placeholder, bạn sẽ gặp lỗi 401: invalid_client.
+   */
   const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
 
   return (

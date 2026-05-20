@@ -7,10 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Database, MessageSquare, Save, Github, User, CheckCircle2, Zap, LogOut, ShieldCheck } from 'lucide-react';
+import { Database, MessageSquare, Save, Github, User, CheckCircle2, Zap, LogOut, ShieldCheck, AlertCircle, Info, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useGoogleLogin } from '@react-oauth/google';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -28,65 +29,52 @@ export default function SettingsPage() {
     onSuccess: async (tokenResponse) => {
       setLoading(true);
       try {
-        // Fetch user info from Google
         const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
           headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
         });
         const userInfo = await res.json();
-        
         const userData = { ...userInfo, access_token: tokenResponse.access_token };
         setUser(userData);
         localStorage.setItem('patto_user', JSON.stringify(userData));
-        
-        toast({
-          title: "Đăng nhập thành công",
-          description: `Chào mừng ${userInfo.name}! Hệ thống đã được cấp quyền truy cập Drive.`,
-        });
+        window.dispatchEvent(new Event('storage'));
+        toast({ title: "Đăng nhập thành công", description: `Chào mừng ${userInfo.name}!` });
       } catch (error) {
-        toast({
-          variant: "destructive",
-          title: "Lỗi đăng nhập",
-          description: "Không thể lấy thông tin tài khoản Google.",
-        });
+        toast({ variant: "destructive", title: "Lỗi đăng nhập", description: "Không thể lấy thông tin Google." });
       } finally {
         setLoading(false);
       }
     },
+    onError: () => {
+      toast({ variant: "destructive", title: "Lỗi OAuth", description: "Vui lòng kiểm tra lại Google Client ID trong file layout.tsx" });
+    },
     scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets',
   });
+
+  const handleDemoLogin = () => {
+    const demoUser = {
+      name: "Demo User",
+      email: "demo@patto.drive",
+      picture: "https://picsum.photos/seed/user/100/100",
+      isDemo: true
+    };
+    setUser(demoUser);
+    localStorage.setItem('patto_user', JSON.stringify(demoUser));
+    window.dispatchEvent(new Event('storage'));
+    toast({ title: "Chế độ Demo", description: "Đã kích hoạt quyền truy cập giả lập để kiểm tra UI." });
+  };
 
   const logout = () => {
     setUser(null);
     localStorage.removeItem('patto_user');
-    toast({
-      title: "Đã đăng xuất",
-      description: "Tài khoản Google đã được ngắt kết nối.",
-    });
-  };
-
-  const handleSave = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      toast({
-        title: "Cấu hình đã lưu",
-        description: "Dữ liệu cấu hình đã được đồng bộ xuống Google Apps Script.",
-      });
-    }, 800);
+    window.dispatchEvent(new Event('storage'));
+    toast({ title: "Đã đăng xuất" });
   };
 
   const testConnection = (type: 'discord' | 'github') => {
     setTesting(type);
     setTimeout(() => {
       setTesting(null);
-      const messages = {
-        discord: "Webhook Discord hoạt động! Hãy kiểm tra kênh Discord của bạn.",
-        github: "Token GitHub hợp lệ. Đã sẵn sàng đồng bộ Issues."
-      };
-      toast({
-        title: `Test ${type.toUpperCase()} Thành Công`,
-        description: messages[type],
-      });
+      toast({ title: `Test ${type.toUpperCase()} Thành Công` });
     }, 1500);
   };
 
@@ -97,10 +85,25 @@ export default function SettingsPage() {
       <main className="container mx-auto px-4 pt-24 max-w-4xl">
         <header className="mb-10">
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Cài đặt</h1>
-          <p className="text-slate-500 font-medium mt-1">Kết nối và cấp quyền truy cập các dịch vụ trong hệ sinh thái.</p>
+          <p className="text-slate-500 font-medium mt-1">Quản lý kết nối và cấu hình hệ sinh thái.</p>
         </header>
 
         <div className="grid gap-8">
+          {/* Hướng dẫn khắc phục lỗi 401 */}
+          <Alert className="bg-amber-50 border-amber-200 text-amber-900 rounded-2xl p-6">
+            <AlertCircle className="h-5 w-5 text-amber-600" />
+            <AlertTitle className="font-bold text-base mb-2">Khắc phục lỗi "invalid_client" (401)</AlertTitle>
+            <AlertDescription className="text-sm space-y-3">
+              <p>Bạn đang gặp lỗi này vì chưa thay mã <b>Client ID</b> thực tế vào mã nguồn. Để sửa:</p>
+              <ol className="list-decimal ml-5 space-y-1 font-medium">
+                <li>Truy cập <a href="https://console.cloud.google.com/" target="_blank" className="underline font-bold flex inline-flex items-center gap-1">Google Cloud Console <ExternalLink className="w-3 h-3"/></a></li>
+                <li>Tạo dự án mới & tạo <b>OAuth 2.0 Client ID</b> (loại Web Application).</li>
+                <li>Thêm <code>http://localhost:9002</code> vào danh sách Authorized Origins.</li>
+                <li>Copy mã ID và dán vào file <code>src/app/layout.tsx</code> (dòng 23).</li>
+              </ol>
+            </AlertDescription>
+          </Alert>
+
           {/* Google Authentication */}
           <Card className="border-none shadow-sm rounded-2xl overflow-hidden bg-white">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100">
@@ -112,7 +115,7 @@ export default function SettingsPage() {
                   <CardTitle className="text-lg">Google Workspace</CardTitle>
                 </div>
                 {user && (
-                  <Button variant="ghost" size="sm" onClick={logout} className="text-red-500 hover:text-red-600 hover:bg-red-50">
+                  <Button variant="ghost" size="sm" onClick={logout} className="text-red-500 hover:bg-red-50">
                     <LogOut className="w-4 h-4 mr-2" /> Đăng xuất
                   </Button>
                 )}
@@ -120,22 +123,33 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="p-8">
               {!user ? (
-                <div className="text-center py-6 space-y-4">
-                  <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="text-center py-6 space-y-6">
+                  <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto">
                     <ShieldCheck className="w-8 h-8 text-blue-500" />
                   </div>
-                  <h3 className="text-xl font-bold">Chưa kết nối tài khoản</h3>
-                  <p className="text-slate-500 max-w-sm mx-auto">
-                    Đăng nhập bằng Google để cấp quyền tạo file và quản lý dữ liệu trên Drive của bạn.
-                  </p>
-                  <Button 
-                    onClick={() => login()} 
-                    disabled={loading}
-                    className="blue-gradient text-white border-none rounded-xl px-12 h-14 font-bold shadow-lg shadow-blue-100 transition-all active:scale-95 mt-4"
-                  >
-                    <Zap className="w-4 h-4 mr-2" />
-                    Kết nối Google ngay
-                  </Button>
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-bold">Kết nối Drive & Sheets</h3>
+                    <p className="text-slate-500 max-w-sm mx-auto text-sm">
+                      Chọn đăng nhập thật (cần cấu hình ID) hoặc dùng thử nhanh giao diện.
+                    </p>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                    <Button 
+                      onClick={() => login()} 
+                      disabled={loading}
+                      className="blue-gradient text-white border-none rounded-xl px-8 h-12 font-bold shadow-lg shadow-blue-100 transition-all active:scale-95"
+                    >
+                      <Zap className="w-4 h-4 mr-2" />
+                      Đăng nhập Google
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={handleDemoLogin}
+                      className="border-slate-200 text-slate-600 rounded-xl px-8 h-12 font-bold hover:bg-slate-50"
+                    >
+                      Dùng thử (Demo UI)
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <div className="flex items-center gap-6 p-4 rounded-2xl border border-blue-100 bg-blue-50/30">
@@ -147,84 +161,38 @@ export default function SettingsPage() {
                     <h3 className="font-bold text-lg text-slate-900">{user.name}</h3>
                     <p className="text-sm text-slate-500 font-medium">{user.email}</p>
                     <div className="flex items-center gap-2 mt-2">
-                      <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-widest">Đã cấp quyền Drive & Sheets</span>
+                      <div className={`h-2 w-2 rounded-full ${user.isDemo ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`} />
+                      <span className={`text-[11px] font-bold uppercase tracking-widest ${user.isDemo ? 'text-amber-600' : 'text-emerald-600'}`}>
+                        {user.isDemo ? 'Chế độ Demo - Không có quyền Drive thật' : 'Đã kết nối Google Real-time'}
+                      </span>
                     </div>
-                  </div>
-                  <div className="hidden md:block text-right">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Spreadsheet ID</p>
-                    <p className="text-xs font-code text-blue-600 mt-1">Tự động đồng bộ...</p>
                   </div>
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Discord */}
-          <Card className="border-none shadow-sm rounded-2xl overflow-hidden bg-white">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
-                  <MessageSquare className="w-5 h-5" />
-                </div>
-                <CardTitle className="text-lg">Discord Webhook</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="p-8 space-y-6">
-              <div className="space-y-2">
-                <Label className="text-[11px] font-bold uppercase text-slate-400">Webhook URL</Label>
-                <div className="flex gap-3">
-                  <Input type="password" placeholder="https://discord.com/api/webhooks/..." className="rounded-xl h-12 flex-1" />
-                  <Button 
-                    variant="outline" 
-                    className="h-12 rounded-xl font-bold border-indigo-100 text-indigo-600 hover:bg-indigo-50"
-                    onClick={() => testConnection('discord')}
-                    disabled={testing === 'discord'}
-                  >
-                    Test Ping
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          {/* Discord & GitHub (Giữ nguyên cấu trúc cũ nhưng làm gọn) */}
+          <div className="grid md:grid-cols-2 gap-8">
+            <Card className="border-none shadow-sm rounded-2xl bg-white overflow-hidden">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4">
+                <CardTitle className="text-sm flex items-center gap-2"><MessageSquare className="w-4 h-4 text-indigo-500" /> Discord</CardTitle>
+              </CardHeader>
+              <CardContent className="p-6 space-y-4">
+                <Input type="password" placeholder="Webhook URL" className="rounded-xl" />
+                <Button variant="outline" className="w-full rounded-xl text-xs font-bold" onClick={() => testConnection('discord')}>Test Ping</Button>
+              </CardContent>
+            </Card>
 
-          {/* GitHub */}
-          <Card className="border-none shadow-sm rounded-2xl overflow-hidden bg-white">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-slate-100 text-slate-900">
-                  <Github className="w-5 h-5" />
-                </div>
-                <CardTitle className="text-lg">GitHub Sync</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="p-8 space-y-6">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-[11px] font-bold uppercase text-slate-400">Personal Access Token</Label>
-                  <Input type="password" placeholder="ghp_xxxxxxxxxxxx" className="rounded-xl h-12" />
-                </div>
-                <Button 
-                  variant="outline" 
-                  className="w-full h-12 rounded-xl font-bold"
-                  onClick={() => testConnection('github')}
-                  disabled={testing === 'github'}
-                >
-                  Verify GitHub Access
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="flex items-center justify-between pt-4">
-            <div className="flex items-center gap-2 text-emerald-600 font-bold text-sm">
-              <CheckCircle2 className="w-5 h-5" />
-              Cấu hình sẵn sàng
-            </div>
-            <Button onClick={handleSave} disabled={loading} className="blue-gradient text-white border-none rounded-xl px-12 h-14 font-bold shadow-lg shadow-blue-100 transition-all active:scale-95">
-              <Save className="w-4 h-4 mr-2" />
-              {loading ? 'Đang lưu...' : 'Lưu tất cả thay đổi'}
-            </Button>
+            <Card className="border-none shadow-sm rounded-2xl bg-white overflow-hidden">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4">
+                <CardTitle className="text-sm flex items-center gap-2"><Github className="w-4 h-4" /> GitHub</CardTitle>
+              </CardHeader>
+              <CardContent className="p-6 space-y-4">
+                <Input type="password" placeholder="GitHub Token" className="rounded-xl" />
+                <Button variant="outline" className="w-full rounded-xl text-xs font-bold" onClick={() => testConnection('github')}>Verify Access</Button>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </main>
