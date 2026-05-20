@@ -23,7 +23,7 @@
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
     --ring: 221.2 83.2% 53.3%;
-    --radius: 0.75rem;
+    --radius: 1rem;
   }
 }
 
@@ -32,35 +32,27 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body antialiased;
+    @apply bg-[#FDFDFD] text-slate-900 font-body antialiased;
   }
 }
 
-.kanban-column {
-  @apply bg-[#F8F9FA] rounded-3xl p-6 min-h-[600px] flex flex-col gap-5 border border-slate-100 transition-all;
+.google-card {
+  @apply bg-white border border-slate-100 shadow-[0_1px_3px_0_rgba(0,0,0,0.1),0_1px_2px_0_rgba(0,0,0,0.06)] rounded-2xl hover:shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-1px_rgba(0,0,0,0.06)] transition-all duration-300;
 }
 
-.task-card {
-  @apply bg-white border border-slate-200 p-6 rounded-2xl shadow-sm hover:shadow-xl hover:shadow-blue-50/50 transition-all cursor-grab active:cursor-grabbing;
-}
-
-.google-gradient {
-  @apply bg-gradient-to-r from-[#4285F4] via-[#34A853] to-[#FBBC05];
+.kanban-column-modern {
+  @apply bg-slate-50/50 rounded-[2rem] p-4 min-h-[700px] border border-slate-100/50;
 }
 
 .blue-gradient {
-  @apply bg-gradient-to-br from-[#1a73e8] to-[#7048e8];
+  @apply bg-gradient-to-br from-[#1a73e8] to-[#4285f4] hover:opacity-90 transition-opacity;
 }
 
-.glass-morphism {
-  @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-sm;
+.text-gradient {
+  @apply bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent;
 }
 
-.font-code {
-  @apply font-mono tracking-tight;
-}
-
-/* Scrollbar styling */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -69,5 +61,15 @@
   @apply bg-transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-colors;
+  @apply bg-slate-200 rounded-full hover:bg-slate-300;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
 }
