@@ -10,42 +10,20 @@
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 217 89% 61%;
+    --primary: 217 91% 60%;
     --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96%;
+    --secondary: 210 40% 96.1%;
     --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 210 40% 96%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
     --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
+    --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 217 89% 61%;
-    --radius: 0.75rem;
-  }
-
-  .dark {
-    --background: 220 15% 10%;
-    --foreground: 210 40% 98%;
-    --card: 220 15% 13%;
-    --card-foreground: 210 40% 98%;
-    --popover: 220 15% 10%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217 89% 61%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 220 15% 18%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 220 15% 18%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 220 15% 22%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62% 30%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 220 15% 20%;
-    --input: 220 15% 20%;
-    --ring: 217 89% 61%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221.2 83.2% 53.3%;
+    --radius: 1rem;
   }
 }
 
@@ -59,15 +37,23 @@
 }
 
 .kanban-column {
-  @apply bg-secondary/30 rounded-xl p-4 border border-border/50 min-h-[600px] flex flex-col gap-4;
+  @apply bg-[#F8F9FA] rounded-2xl p-5 min-h-[600px] flex flex-col gap-4 border border-slate-100;
 }
 
 .task-card {
-  @apply bg-card border border-border p-5 rounded-xl shadow-sm hover:shadow-md hover:border-primary/30 transition-all cursor-grab active:cursor-grabbing;
+  @apply bg-white border border-slate-200 p-5 rounded-xl shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing;
+}
+
+.google-gradient {
+  @apply bg-gradient-to-r from-[#4285F4] via-[#34A853] to-[#FBBC05];
+}
+
+.blue-gradient {
+  @apply bg-gradient-to-br from-[#1a73e8] to-[#6c5ce7];
 }
 
 .glass-morphism {
-  @apply bg-background/80 backdrop-blur-md border border-white/10;
+  @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-sm;
 }
 
 .font-code {

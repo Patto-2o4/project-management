@@ -15,27 +15,27 @@ export default function Navigation() {
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
+    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-md">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center transition-transform group-hover:scale-105">
+          <div className="w-9 h-9 blue-gradient rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 shadow-md shadow-blue-100">
             <Zap className="w-5 h-5 text-white fill-white" />
           </div>
-          <span className="font-bold text-lg tracking-tight">
-            Patto<span className="text-primary">Drive</span>
+          <span className="font-bold text-lg tracking-tight text-slate-900">
+            Patto<span className="text-blue-600">Drive</span>
           </span>
         </Link>
         
-        <div className="flex items-center gap-1 sm:gap-4">
+        <div className="flex items-center gap-1 sm:gap-2">
           {navItems.map((item) => (
             <Link 
               key={item.href}
               href={item.href} 
               className={cn(
-                "text-sm font-medium flex items-center gap-2 px-4 py-2 rounded-full transition-all",
+                "text-sm font-semibold flex items-center gap-2 px-4 py-2 rounded-full transition-all",
                 pathname === item.href 
-                  ? 'bg-primary/10 text-primary' 
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                  ? 'bg-blue-50 text-blue-600' 
+                  : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
               )}
             >
               <item.icon className="w-4 h-4" />
@@ -43,15 +43,15 @@ export default function Navigation() {
             </Link>
           ))}
           
-          <div className="w-[1px] h-6 bg-border mx-2"></div>
+          <div className="w-[1px] h-6 bg-slate-200 mx-2"></div>
           
           <Link 
             href="/settings" 
             className={cn(
               "p-2.5 rounded-full transition-all",
               pathname === '/settings' 
-                ? 'bg-primary text-white shadow-lg shadow-primary/25' 
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                ? 'blue-gradient text-white shadow-lg shadow-blue-100' 
+                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
             )}
           >
             <Settings className="w-5 h-5" />

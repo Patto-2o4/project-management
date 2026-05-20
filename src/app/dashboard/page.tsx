@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from 'react';
@@ -15,39 +14,38 @@ export default function DashboardPage() {
 
   const handleRefresh = () => {
     setIsRefreshing(true);
-    // Simulate fetching from Google Sheet
     setTimeout(() => {
       setIsRefreshing(false);
       toast({
-        title: "Board Updated",
-        description: "Latest tasks fetched from your Google Sheet.",
+        title: "Dữ liệu đã cập nhật",
+        description: "Bảng Kanban đã được đồng bộ với Google Sheet mới nhất.",
       });
     }, 1000);
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-white">
       <Navigation />
       
       <main className="container mx-auto px-4 pt-24 pb-12">
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div>
-            <h1 className="text-3xl font-headline font-bold">Workspace</h1>
-            <p className="text-muted-foreground">Managing tasks via Google Drive API</p>
+            <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">Workspace</h1>
+            <p className="text-slate-500 font-medium mt-1">Hệ thống quản lý Task phi tập trung qua Google Drive</p>
           </div>
           
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing}>
+            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing} className="rounded-full border-slate-200 px-5 font-bold text-slate-600 bg-white hover:bg-slate-50">
               <RefreshCcw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-              Sync
+              Đồng bộ
             </Button>
             <CreateTaskModal>
-              <Button size="sm" className="bg-primary hover:bg-primary/90">
+              <Button size="sm" className="rounded-full blue-gradient text-white border-none shadow-lg shadow-blue-100 px-6 font-bold h-10">
                 <Plus className="w-4 h-4 mr-2" />
-                New Task
+                Task Mới
               </Button>
             </CreateTaskModal>
-            <Button variant="ghost" size="icon" asChild>
+            <Button variant="ghost" size="icon" asChild className="rounded-full hover:bg-slate-100 text-slate-400">
               <a href="/settings">
                 <Settings className="w-5 h-5" />
               </a>

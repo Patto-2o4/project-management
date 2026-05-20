@@ -50,70 +50,70 @@ export default function CreateTaskModal({ children }: CreateTaskModalProps) {
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[650px] p-0 overflow-hidden border-none shadow-2xl rounded-3xl">
-        <DialogHeader className="bg-primary px-8 py-10 text-white">
-          <DialogTitle className="text-3xl font-extrabold tracking-tight">Tạo Task Mới</DialogTitle>
-          <DialogDescription className="text-white/80 text-sm mt-2">
-            Chọn một mẫu dưới đây để bắt đầu soạn thảo nhanh chóng.
+      <DialogContent className="sm:max-w-[650px] p-0 overflow-hidden border-none shadow-2xl rounded-[1.5rem] bg-white">
+        <DialogHeader className="blue-gradient px-8 py-12 text-white text-center">
+          <DialogTitle className="text-4xl font-extrabold tracking-tight">Tạo Task Mới</DialogTitle>
+          <DialogDescription className="text-white/80 text-sm mt-3 font-medium">
+            Sử dụng các mẫu soạn sẵn để tiết kiệm thời gian nhập liệu.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="p-8 space-y-8 bg-card">
-          <div className="grid grid-cols-3 gap-4">
+        <div className="p-10 space-y-10">
+          <div className="grid grid-cols-3 gap-5">
             <Button 
               variant="outline" 
-              className={`h-20 rounded-2xl flex flex-col gap-2 transition-all border-2 ${priority === 'bug' ? 'border-destructive bg-destructive/5 text-destructive' : 'hover:border-primary/50'}`}
+              className={`h-24 rounded-2xl flex flex-col gap-3 transition-all border-2 shadow-sm ${priority === 'bug' ? 'border-red-500 bg-red-50 text-red-600' : 'border-slate-100 hover:border-blue-200'}`}
               onClick={() => applyTemplate('bug')}
             >
-              <Bug className="w-5 h-5" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">Sửa lỗi</span>
+              <Bug className="w-6 h-6" />
+              <span className="text-[11px] font-bold uppercase tracking-widest">Sửa lỗi</span>
             </Button>
             <Button 
               variant="outline" 
-              className={`h-20 rounded-2xl flex flex-col gap-2 transition-all border-2 ${priority === 'feature' ? 'border-primary bg-primary/5 text-primary' : 'hover:border-primary/50'}`}
+              className={`h-24 rounded-2xl flex flex-col gap-3 transition-all border-2 shadow-sm ${priority === 'feature' ? 'border-blue-500 bg-blue-50 text-blue-600' : 'border-slate-100 hover:border-blue-200'}`}
               onClick={() => applyTemplate('feature')}
             >
-              <Sparkles className="w-5 h-5" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">Tính năng</span>
+              <Sparkles className="w-6 h-6" />
+              <span className="text-[11px] font-bold uppercase tracking-widest">Tính năng</span>
             </Button>
             <Button 
               variant="outline" 
-              className={`h-20 rounded-2xl flex flex-col gap-2 transition-all border-2 ${priority === 'meeting' ? 'border-green-500 bg-green-500/5 text-green-600' : 'hover:border-primary/50'}`}
+              className={`h-24 rounded-2xl flex flex-col gap-3 transition-all border-2 shadow-sm ${priority === 'meeting' ? 'border-emerald-500 bg-emerald-50 text-emerald-600' : 'border-slate-100 hover:border-blue-200'}`}
               onClick={() => applyTemplate('meeting')}
             >
-              <CalendarIcon className="w-5 h-5" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">Họp hành</span>
+              <CalendarIcon className="w-6 h-6" />
+              <span className="text-[11px] font-bold uppercase tracking-widest">Họp hành</span>
             </Button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Tiêu đề công việc</Label>
+          <form onSubmit={handleSubmit} className="space-y-8">
+            <div className="space-y-3">
+              <Label className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em] ml-1">Tiêu đề công việc</Label>
               <Input 
                 id="title" 
-                placeholder="[TYPE] - Nội dung tóm tắt" 
+                placeholder="Ví dụ: [FEAT] - Giao diện Gradient" 
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="rounded-xl h-12 text-sm focus:ring-2 focus:ring-primary transition-all"
+                className="rounded-xl h-14 text-sm border-slate-200 focus:ring-2 focus:ring-blue-500 transition-all font-bold px-5"
                 required
               />
             </div>
             
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Nội dung (Markdown)</Label>
+            <div className="space-y-3">
+              <Label className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em] ml-1">Nội dung chi tiết</Label>
               <Textarea 
                 id="desc" 
                 rows={8}
-                placeholder="Mô tả chi tiết công việc của bạn tại đây..." 
+                placeholder="Mô tả công việc của bạn tại đây..." 
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="rounded-xl font-code text-sm focus:ring-2 focus:ring-primary transition-all resize-none"
+                className="rounded-xl font-code text-sm border-slate-200 focus:ring-2 focus:ring-blue-500 transition-all resize-none px-5 py-4 leading-relaxed"
               />
             </div>
 
-            <div className="pt-6 flex justify-end gap-3">
-              <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="rounded-full px-6">Hủy</Button>
-              <Button type="submit" className="bg-primary text-white hover:bg-primary/90 px-10 h-12 rounded-full font-bold shadow-lg shadow-primary/20 transition-all active:scale-95">
+            <div className="pt-4 flex justify-end gap-4">
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="rounded-full px-8 text-slate-500 font-bold">Hủy</Button>
+              <Button type="submit" className="blue-gradient text-white border-none px-12 h-14 rounded-full font-bold shadow-xl shadow-blue-100 transition-all active:scale-95 text-base">
                 <Send className="w-4 h-4 mr-2" /> Lưu Task
               </Button>
             </div>
