@@ -1,7 +1,7 @@
 "use client"
 
 import Link from 'next/link';
-import { LayoutDashboard, Settings, BookOpen, FileCode, Zap } from 'lucide-react';
+import { LayoutDashboard, Settings, BookOpen, FileCode, Zap, HardDrive } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
@@ -10,6 +10,7 @@ export default function Navigation() {
 
   const navItems = [
     { label: 'Tài liệu', href: '/guide', icon: BookOpen },
+    { label: 'Drive', href: '/drive', icon: HardDrive },
     { label: 'Ứng dụng', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Mã nguồn', href: '/code', icon: FileCode },
   ];
