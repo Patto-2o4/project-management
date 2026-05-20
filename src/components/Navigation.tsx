@@ -10,18 +10,18 @@ export default function Navigation() {
 
   const navItems = [
     { label: 'Hướng dẫn', href: '/guide', icon: BookOpen },
-    { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    { label: 'Workspace', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Lấy Code', href: '/code', icon: FileCode },
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/5 bg-background/80 backdrop-blur-md">
+    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/5 bg-background/80 backdrop-blur-xl">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-headline font-bold text-xl text-primary group">
-          <div className="bg-primary/20 p-1.5 rounded-lg group-hover:bg-primary/30 transition-colors">
-            <Zap className="w-5 h-5" />
+        <Link href="/" className="flex items-center gap-2 font-headline font-bold text-xl group">
+          <div className="bg-primary p-1.5 rounded-xl shadow-lg shadow-primary/20 transition-transform group-hover:scale-110">
+            <Zap className="w-5 h-5 text-white" />
           </div>
-          <span className="tracking-tight hidden sm:inline">ZeroCost Tasker</span>
+          <span className="tracking-tight hidden sm:inline text-white">ZeroCost<span className="text-primary">Tasker</span></span>
         </Link>
         
         <div className="flex items-center gap-1 sm:gap-4">
@@ -29,13 +29,13 @@ export default function Navigation() {
             <Link 
               key={item.href}
               href={item.href} 
-              className={`text-sm font-medium flex items-center gap-1.5 transition-all px-4 py-2 rounded-full ${
+              className={`text-xs font-bold uppercase tracking-widest flex items-center gap-2 transition-all px-4 py-2.5 rounded-full border ${
                 pathname === item.href 
-                  ? 'text-primary bg-primary/10 border border-primary/20 shadow-sm shadow-primary/20' 
-                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
+                  ? 'text-primary bg-primary/10 border-primary/20' 
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-white/5'
               }`}
             >
-              <item.icon className="w-4 h-4" />
+              <item.icon className="w-3.5 h-3.5" />
               <span className="hidden md:inline">{item.label}</span>
             </Link>
           ))}
@@ -44,8 +44,10 @@ export default function Navigation() {
           
           <Link 
             href="/settings" 
-            className={`p-2 rounded-full transition-colors ${
-              pathname === '/settings' ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-primary'
+            className={`p-2.5 rounded-full transition-all border ${
+              pathname === '/settings' 
+                ? 'text-primary bg-primary/10 border-primary/20' 
+                : 'text-muted-foreground border-transparent hover:text-primary hover:bg-primary/5'
             }`}
           >
             <Settings className="w-5 h-5" />
