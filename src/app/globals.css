@@ -4,26 +4,26 @@
 
 @layer base {
   :root {
-    --background: 224 71% 4%;
-    --foreground: 213 31% 91%;
-    --card: 224 71% 6%;
-    --card-foreground: 213 31% 91%;
-    --popover: 224 71% 4%;
-    --popover-foreground: 213 31% 91%;
-    --primary: 263.4 70% 50.4%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 222.2 47.4% 11.2%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 223 47% 15%;
-    --muted-foreground: 215.4 16.3% 70%;
-    --accent: 216 34% 17%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 40%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 216 34% 20%;
-    --input: 216 34% 20%;
-    --ring: 263.4 70% 50.4%;
-    --radius: 0.5rem;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --card: 0 0% 3%;
+    --card-foreground: 0 0% 100%;
+    --popover: 0 0% 2%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 0 0% 100%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 0 0% 10%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 65%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 0% 100%;
+    --destructive-foreground: 0 0% 0%;
+    --border: 0 0% 15%;
+    --input: 0 0% 15%;
+    --ring: 0 0% 100%;
+    --radius: 0rem;
   }
 }
 
@@ -37,15 +37,15 @@
 }
 
 .kanban-column {
-  @apply bg-secondary/40 rounded-lg p-4 border border-white/10 min-h-[600px] flex flex-col gap-4;
+  @apply bg-transparent rounded-none p-4 border border-white/10 min-h-[600px] flex flex-col gap-4;
 }
 
 .task-card {
-  @apply bg-card border border-white/10 p-4 rounded-lg shadow-sm hover:border-primary/60 transition-colors cursor-grab active:cursor-grabbing;
+  @apply bg-card border border-white/10 p-4 rounded-none shadow-none hover:border-white transition-colors cursor-grab active:cursor-grabbing;
 }
 
 .glass-morphism {
-  @apply bg-background/95 backdrop-blur-md border border-white/10;
+  @apply bg-black backdrop-blur-none border border-white/20;
 }
 
 .font-code {

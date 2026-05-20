@@ -4,8 +4,7 @@ import { useState, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Clock, Zap, MoreVertical, CheckCircle2, User, Wifi, WifiOff } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Clock, Zap, CheckCircle2, User, Wifi, WifiOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type TaskStatus = 'todo' | 'in-progress' | 'done';
@@ -27,9 +26,9 @@ const initialTasks: Task[] = [
 ];
 
 const columns = [
-  { id: 'todo', title: 'Cần làm', color: 'border-t-slate-400' },
-  { id: 'in-progress', title: 'Đang làm', color: 'border-t-indigo-500' },
-  { id: 'done', title: 'Hoàn thành', color: 'border-t-green-500' },
+  { id: 'todo', title: 'Cần làm', color: 'border-white/20' },
+  { id: 'in-progress', title: 'Đang làm', color: 'border-white/40' },
+  { id: 'done', title: 'Hoàn thành', color: 'border-white' },
 ];
 
 export default function KanbanBoard() {
@@ -40,7 +39,6 @@ export default function KanbanBoard() {
 
   useEffect(() => {
     setIsMounted(true);
-    // Ping "đánh thức" server Google Apps Script
     const wakeUpServer = async () => {
       setSyncStatus('syncing');
       setTimeout(() => setSyncStatus('online'), 1500);
@@ -53,10 +51,8 @@ export default function KanbanBoard() {
     if (!destination) return;
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
-    // Lưu lại state cũ để Rollback nếu lỗi
     const previousTasks = [...tasks];
     
-    // Cập nhật Optimistic UI
     const newTasks = tasks.map(t => {
       if (t.id === draggableId) {
         return { ...t, status: destination.droppableId as TaskStatus };
@@ -68,63 +64,53 @@ export default function KanbanBoard() {
     setSyncStatus('syncing');
 
     try {
-      // Giả lập gọi API Apps Script
-      // const response = await fetch(API_URL, { method: 'POST', body: ... });
-      const isSuccess = Math.random() > 0.1; // 90% thành công để test rollback
-
+      const isSuccess = Math.random() > 0.05; 
       if (!isSuccess) throw new Error("Connection lost");
-
       setSyncStatus('online');
-      toast({
-        title: "Đã cập nhật Sheet",
-        description: `Trạng thái: ${destination.droppableId}`,
-        duration: 2000,
-      });
     } catch (error) {
-      // Rollback nếu lỗi
       setTasks(previousTasks);
       setSyncStatus('offline');
       toast({
         variant: "destructive",
         title: "Lỗi đồng bộ (Rollback)",
-        description: "Không thể cập nhật Google Sheet. Đang khôi phục vị trí cũ.",
+        description: "Đang khôi phục vị trí cũ.",
       });
     }
   };
 
   const getPriorityBadge = (p: TaskPriority) => {
     switch (p) {
-      case 'bug': return <Badge variant="destructive" className="bg-red-500/10 text-red-400 border-red-500/20 text-[10px]">🐛 Sửa lỗi</Badge>;
-      case 'feature': return <Badge className="bg-purple-500/10 text-purple-400 border-purple-500/20 text-[10px]">✨ Tính năng</Badge>;
-      case 'meeting': return <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/20 text-[10px]">📅 Họp hành</Badge>;
+      case 'bug': return <Badge variant="outline" className="rounded-none border-white/40 text-white text-[9px] uppercase font-bold tracking-tighter">Bug</Badge>;
+      case 'feature': return <Badge variant="outline" className="rounded-none border-white/40 text-white text-[9px] uppercase font-bold tracking-tighter">Feature</Badge>;
+      case 'meeting': return <Badge variant="outline" className="rounded-none border-white/40 text-white text-[9px] uppercase font-bold tracking-tighter">Meeting</Badge>;
     }
   };
 
   if (!isMounted) return null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-4 px-2 mb-4">
+    <div className="space-y-6">
+      <div className="flex items-center gap-4 px-2">
         <div className={cn(
-          "flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border",
-          syncStatus === 'online' ? "bg-green-500/5 text-green-400 border-green-500/20" :
-          syncStatus === 'syncing' ? "bg-blue-500/5 text-blue-400 border-blue-500/20 animate-pulse" :
-          "bg-red-500/5 text-red-400 border-red-500/20"
+          "flex items-center gap-2 px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-white/10",
+          syncStatus === 'online' ? "text-white" :
+          syncStatus === 'syncing' ? "text-white/50 animate-pulse" :
+          "text-white/30"
         )}>
           {syncStatus === 'online' ? <Wifi className="w-3 h-3" /> : syncStatus === 'syncing' ? <Zap className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-          {syncStatus === 'online' ? "Connected to Sheet" : syncStatus === 'syncing' ? "Syncing..." : "Offline"}
+          {syncStatus === 'online' ? "Live" : syncStatus === 'syncing' ? "Sync" : "Offline"}
         </div>
       </div>
 
       <DragDropContext onDragEnd={onDragEnd}>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {columns.map(col => (
-            <div key={col.id} className="flex flex-col gap-3">
-              <div className={`flex items-center justify-between px-2 border-t-2 ${col.color} pt-3`}>
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+            <div key={col.id} className="flex flex-col gap-4">
+              <div className={cn("flex items-center justify-between px-2 border-b border-white/10 pb-2")}>
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-white flex items-center gap-3">
                   {col.title}
-                  <span className="bg-white/5 px-2 py-0.5 rounded text-[9px]">
-                    {tasks.filter(t => t.status === col.id).length}
+                  <span className="text-white/30 text-[9px] font-normal">
+                    /{tasks.filter(t => t.status === col.id).length}
                   </span>
                 </h3>
               </div>
@@ -135,8 +121,8 @@ export default function KanbanBoard() {
                     {...provided.droppableProps}
                     ref={provided.innerRef}
                     className={cn(
-                      "kanban-column min-h-[500px] transition-colors",
-                      snapshot.isDraggingOver && "bg-secondary/60"
+                      "min-h-[600px] flex flex-col gap-4 transition-colors p-1",
+                      snapshot.isDraggingOver && "bg-white/[0.02]"
                     )}
                   >
                     {tasks
@@ -150,34 +136,34 @@ export default function KanbanBoard() {
                               {...provided.dragHandleProps}
                               className={cn(
                                 "task-card",
-                                snapshot.isDragging && "ring-2 ring-primary border-transparent shadow-xl"
+                                snapshot.isDragging && "border-white z-50 scale-[1.02]"
                               )}
                             >
-                              <div className="flex items-center justify-between mb-3">
+                              <div className="flex items-center justify-between mb-4">
                                 {getPriorityBadge(task.priority)}
-                                <div className="flex items-center gap-1 text-[9px] text-muted-foreground">
+                                <div className="flex items-center gap-1 text-[9px] text-white/40 uppercase font-bold tracking-wider">
                                   <Clock className="w-2.5 h-2.5" />
                                   {task.updatedAt}
                                 </div>
                               </div>
-                              <h4 className="font-bold text-sm mb-1.5 leading-tight">
+                              <h4 className="font-bold text-sm mb-2 leading-tight uppercase tracking-tight">
                                 {task.title}
                               </h4>
-                              <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
+                              <p className="text-[11px] text-white/60 line-clamp-2 leading-relaxed font-light">
                                 {task.description}
                               </p>
                               
-                              <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between">
-                                <div className="flex items-center gap-1.5">
-                                  <div className="w-5 h-5 rounded-full bg-primary/20 flex items-center justify-center">
-                                    <User className="w-3 h-3 text-primary" />
+                              <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-5 h-5 border border-white/20 flex items-center justify-center">
+                                    <User className="w-3 h-3 text-white" />
                                   </div>
-                                  <span className="text-[9px] text-muted-foreground font-bold">DEV_1</span>
+                                  <span className="text-[9px] text-white/40 font-bold uppercase">Dev_01</span>
                                 </div>
                                 {task.status === 'done' ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                                 ) : (
-                                  <Zap className="w-3.5 h-3.5 text-primary opacity-30" />
+                                  <div className="w-2 h-2 bg-white/20 rounded-full" />
                                 )}
                               </div>
                             </div>
