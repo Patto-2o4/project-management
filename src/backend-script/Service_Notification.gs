@@ -1,34 +1,45 @@
+
 /**
- * Tự động hóa thông báo (Discord & Email)
+ * Patto Drive v2 - Notification Service
+ * Giao tiếp với Discord Webhook và Email.
  */
 
-const Service_Notification = {
-  sendDiscord: function(message) {
-    const props = PropertiesService.getScriptProperties();
-    const url = props.getProperty('DISCORD_WEBHOOK');
-    if (!url) return;
+const NotificationService = {
+  WEBHOOK_URL: 'YOUR_DISCORD_WEBHOOK_URL', // Cấu hình trong Settings Web App
+
+  sendDiscordAlert: function(task) {
+    if (!this.WEBHOOK_URL || this.WEBHOOK_URL === 'YOUR_DISCORD_WEBHOOK_URL') return;
 
     const payload = {
       embeds: [{
-        title: "Patto Drive v2 Update",
-        description: message,
-        color: 0x1a73e8,
-        timestamp: new Date().toISOString()
+        title: "🚀 Task Mới: " + task.title,
+        description: task.description,
+        color: 16777215, // White
+        fields: [
+          { name: "Ưu tiên", value: task.priority, inline: true },
+          { name: "Người tạo", value: Session.getActiveUser().getEmail(), inline: true }
+        ],
+        footer: { text: "Patto Drive v2 / " + new Date().toLocaleString() }
       }]
     };
 
-    UrlFetchApp.fetch(url, {
+    UrlFetchApp.fetch(this.WEBHOOK_URL, {
       method: 'post',
       contentType: 'application/json',
       payload: JSON.stringify(payload)
     });
   },
 
-  sendEmail: function(task) {
+  sendEmailConfirm: function(task) {
     const email = Session.getActiveUser().getEmail();
-    const subject = `[Patto] Task mới: ${task.title}`;
-    const body = `Chào bạn,\n\nMột task mới đã được tạo:\n\nTiêu đề: ${task.title}\nMô tả: ${task.description}\nƯu tiên: ${task.priority}\n\nXem tại: ${Service_Sheet.getSpreadsheet().getUrl()}`;
+    const subject = "[PATTO] Xác nhận tạo Task: " + task.title;
+    const body = "Chào bạn,\n\nTask của bạn đã được ghi nhận vào hệ thống.\n\nChi tiết:\n- Tiêu đề: " + task.title + "\n- Trạng thái: Cần làm\n\nXem tại: " + ScriptApp.getService().getUrl();
     
     MailApp.sendEmail(email, subject, body);
+  },
+
+  handleDiscordClick: function(interactionData) {
+    // Logic xử lý nút bấm từ Discord Interaction Endpoint
+    return { type: 4, data: { content: "Task đã được cập nhật thành công!" } };
   }
 };

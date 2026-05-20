@@ -1,117 +1,99 @@
+
+"use client"
+
 import Navigation from '@/components/Navigation';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Info } from 'lucide-react';
+import { Info, Terminal, Database, Shield } from 'lucide-react';
 
 export default function ReferencePage() {
   const schema = [
-    { field: "id", type: "String/Number", desc: "ID duy nhất của dự án." },
-    { field: "title", type: "String", desc: "Tiêu đề hiển thị." },
-    { field: "tools", type: "Array<String>", desc: "Mảng được chuyển đổi từ chuỗi phẩy (VD: 'React, TS' -> ['React', 'TS'])." },
-    { field: "isFeatured", type: "Boolean", desc: "Giá trị boolean được ép kiểu tự động từ TRUE/FALSE trong Sheet." },
-    { field: "process_json", type: "Array/Object", desc: "Dữ liệu JSON được parse an toàn. Mặc định là [] nếu lỗi." },
-    { field: "technicalSpecs_json", type: "Object", desc: "Dữ liệu JSON được parse an toàn. Mặc định là {} nếu lỗi." },
-    { field: "*", type: "Bất kỳ", desc: "Các cột khác được giữ nguyên giá trị gốc từ Sheet." },
+    { field: "id", type: "String", desc: "ID duy nhất (UUID hoặc Timestamp)." },
+    { field: "title", type: "String", desc: "Tiêu đề công việc (tối đa 255 ký tự)." },
+    { field: "description", type: "Markdown", desc: "Mô tả chi tiết hỗ trợ định dạng Markdown." },
+    { field: "status", type: "Enum", desc: "'todo' | 'in-progress' | 'done'" },
+    { field: "priority", type: "Enum", desc: "'bug' | 'feature' | 'meeting'" },
+    { field: "updatedAt", type: "ISO Date", desc: "Thời gian cập nhật cuối cùng." },
+    { field: "assignee", type: "Object", desc: "{ name, avatar, email } của người xử lý." },
   ];
 
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-20 bg-[#F8F9FA]">
       <Navigation />
       
-      <header className="pt-32 pb-12 bg-secondary/20 border-b border-white/5">
+      <header className="pt-24 pb-12 bg-white border-b border-slate-100">
         <div className="container mx-auto px-4">
           <div className="max-w-3xl">
-            <h1 className="text-4xl font-headline font-bold mb-4">Tài Liệu API</h1>
-            <p className="text-lg text-muted-foreground">
-              Chi tiết cấu trúc dữ liệu và các module xử lý phía Backend.
+            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Cấu trúc Dữ liệu</h1>
+            <p className="text-sm text-slate-500 font-medium mt-1">
+              Định nghĩa Schema chuẩn cho giao tiếp giữa Frontend và Google Apps Script.
             </p>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-16">
-        <div className="grid lg:grid-cols-3 gap-16">
-          <div className="lg:col-span-2 space-y-12">
-            <section>
-              <h2 className="text-2xl font-headline font-bold mb-6">Endpoint Overview</h2>
-              <div className="p-4 rounded-lg bg-secondary font-code text-sm border border-white/5 flex items-center justify-between overflow-x-auto">
-                <div className="flex items-center gap-4 min-w-max">
-                  <Badge className="bg-green-500 text-white hover:bg-green-600">GET</Badge>
-                  <span className="text-blue-100">https://script.google.com/macros/s/XXXXX/exec</span>
-                </div>
-              </div>
-              <p className="mt-4 text-muted-foreground">
-                API công khai hỗ trợ CORS. Bạn có thể sử dụng <code>fetch()</code> hoặc <code>axios</code> từ bất kỳ Frontend nào.
-              </p>
-            </section>
-
-            <section>
-              <h2 className="text-2xl font-headline font-bold mb-6">Cấu Trúc Dữ Liệu (Schema)</h2>
-              <Table className="border border-white/5">
-                <TableHeader className="bg-secondary/50">
-                  <TableRow>
-                    <TableHead className="font-bold text-accent">Trường Dữ Liệu</TableHead>
-                    <TableHead className="font-bold text-accent">Kiểu Dữ Liệu</TableHead>
-                    <TableHead className="font-bold text-accent">Mô Tả Xử Lý</TableHead>
+      <main className="container mx-auto px-4 py-12">
+        <div className="grid lg:grid-cols-3 gap-12">
+          <div className="lg:col-span-2 space-y-10">
+            <section className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
+              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                <Database className="w-5 h-5 text-blue-600" /> Task Object Schema
+              </h2>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="font-bold text-slate-900">Trường</TableHead>
+                    <TableHead className="font-bold text-slate-900">Kiểu</TableHead>
+                    <TableHead className="font-bold text-slate-900">Mô tả</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {schema.map((item, idx) => (
                     <TableRow key={idx}>
-                      <TableCell className="font-code text-sm">{item.field}</TableCell>
+                      <TableCell className="font-mono text-xs font-bold text-blue-600">{item.field}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="font-code text-[10px]">{item.type}</Badge>
+                        <Badge variant="outline" className="text-[10px] uppercase font-bold">{item.type}</Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{item.desc}</TableCell>
+                      <TableCell className="text-sm text-slate-500 font-medium">{item.desc}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </section>
 
-            <section className="p-6 rounded-xl bg-primary/5 border border-primary/20 flex gap-4">
-              <Info className="w-6 h-6 text-accent flex-shrink-0" />
-              <div>
-                <h4 className="font-bold mb-2">Lưu ý về Transformer</h4>
-                <p className="text-sm text-muted-foreground">
-                  Module <code>Service_DataTransformer.gs</code> sẽ tự động thực hiện các bước làm sạch dữ liệu. Bạn không cần thực hiện <code>JSON.parse</code> hay <code>split(',')</code> ở phía Client.
-                </p>
+            <section className="bg-slate-900 p-8 rounded-2xl text-white shadow-xl">
+              <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                <Terminal className="w-5 h-5 text-blue-400" /> API Endpoint
+              </h2>
+              <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 mb-4">
+                <code className="text-blue-300 text-sm">POST /exec?action=syncTasks</code>
               </div>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                Tất cả các yêu cầu đều yêu cầu <code>access_token</code> hợp lệ từ Google OAuth2 gửi kèm trong Header <code>Authorization: Bearer</code>.
+              </p>
             </section>
           </div>
 
-          <aside className="space-y-8">
-            <div className="sticky top-24">
-              <h3 className="text-lg font-headline font-bold mb-4">Mẫu Phản Hồi JSON</h3>
-              <Card className="bg-card border-white/5 shadow-2xl">
-                <CardContent className="p-4 font-code text-[12px] overflow-x-auto">
-                  <pre className="text-blue-200">
-{`[
-  {
-    "id": "1",
-    "title": "Dự án Alpha",
-    "tools": ["Next.js", "Tailwind"],
-    "isFeatured": true,
-    "process_json": [
-      {"step": 1, "status": "Done"}
-    ],
-    "technicalSpecs_json": {
-      "db": "Google Sheets"
-    }
-  }
-]`}
-                  </pre>
-                </CardContent>
-              </Card>
-              
-              <div className="mt-8 p-4 bg-secondary/30 rounded-lg border border-white/5">
-                <h4 className="text-sm font-bold mb-2 uppercase tracking-tight text-accent">CORS Headers</h4>
-                <ul className="text-xs font-code space-y-1 text-muted-foreground">
-                  <li>Access-Control-Allow-Origin: *</li>
-                  <li>Content-Type: application/json</li>
-                </ul>
+          <aside className="space-y-6">
+            <Card className="rounded-2xl border-none shadow-sm overflow-hidden">
+              <div className="bg-blue-600 p-4 text-white font-bold flex items-center gap-2">
+                <Shield className="w-4 h-4" /> Bảo mật dữ liệu
               </div>
+              <CardContent className="p-6">
+                <p className="text-xs text-slate-500 leading-relaxed font-medium">
+                  Hệ thống sử dụng cơ chế <b>Row-level Security</b> giả lập trên Sheet. Mỗi Task đều gắn với ID người dùng để đảm bảo không ai có thể can thiệp vào dữ liệu của người khác.
+                </p>
+              </CardContent>
+            </Card>
+
+            <div className="p-6 rounded-2xl bg-amber-50 border border-amber-100">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-amber-600 mb-2 flex items-center gap-2">
+                <Info className="w-4 h-4" /> Transformer
+              </h4>
+              <p className="text-[11px] text-amber-700 font-medium leading-relaxed">
+                Dữ liệu thô từ Sheet (chuỗi, số) sẽ được tự động chuyển đổi sang Object JSON bởi <code>Service_Sheet.gs</code> trước khi trả về Frontend.
+              </p>
             </div>
           </aside>
         </div>

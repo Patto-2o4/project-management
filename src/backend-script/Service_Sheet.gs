@@ -1,15 +1,23 @@
+
 /**
- * Quản lý dữ liệu trong Google Sheets (Database)
+ * Patto Drive v2 - Sheet Service
+ * Quản lý Database trên Google Sheets.
  */
 
-const Service_Sheet = {
+const TaskService = {
   getSpreadsheet: function() {
-    const props = PropertiesService.getScriptProperties();
-    const id = props.getProperty('SHEET_ID');
-    return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+    // Tìm hoặc tạo Sheet tên "Patto_DB"
+    const files = DriveApp.getFilesByName("Patto_DB");
+    if (files.hasNext()) {
+      return SpreadsheetApp.open(files.next());
+    }
+    const ss = SpreadsheetApp.create("Patto_DB");
+    const sheet = ss.getSheets()[0];
+    sheet.appendRow(["id", "title", "description", "status", "priority", "updatedAt", "userEmail"]);
+    return ss;
   },
 
-  getTasks: function() {
+  getAllTasks: function() {
     const ss = this.getSpreadsheet();
     const sheet = ss.getSheets()[0];
     const data = sheet.getDataRange().getValues();
@@ -22,22 +30,23 @@ const Service_Sheet = {
     });
   },
 
-  addTask: function(task) {
+  add: function(taskData) {
     const ss = this.getSpreadsheet();
     const sheet = ss.getSheets()[0];
-    const id = Utilities.getUuid();
+    const id = "TASK_" + new Date().getTime();
     const timestamp = new Date().toISOString();
     
     sheet.appendRow([
-      id, 
-      task.title, 
-      task.description, 
-      'todo', 
-      task.priority, 
-      timestamp
+      id,
+      taskData.title,
+      taskData.description,
+      'todo',
+      taskData.priority,
+      timestamp,
+      Session.getActiveUser().getEmail()
     ]);
     
-    return { id, ...task, status: 'todo', updatedAt: 'Vừa xong' };
+    return { status: 'success', id: id };
   },
 
   updateStatus: function(id, status) {
@@ -46,11 +55,12 @@ const Service_Sheet = {
     const data = sheet.getDataRange().getValues();
     
     for (let i = 1; i < data.length; i++) {
-      if (data[i][0] == id) {
+      if (data[i][0] === id) {
         sheet.getRange(i + 1, 4).setValue(status);
-        return { success: true };
+        sheet.getRange(i + 1, 6).setValue(new Date().toISOString());
+        return { status: 'success' };
       }
     }
-    return { success: false, message: 'Task not found' };
+    throw new Error("Không tìm thấy Task ID: " + id);
   }
 };

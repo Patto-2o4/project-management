@@ -1,38 +1,38 @@
+
 /**
- * Quản lý tệp tin trực tiếp trên Google Drive
+ * Patto Drive v2 - Drive Service
+ * Quản lý đồng bộ tệp tin 2 chiều.
  */
 
-const Service_Drive = {
-  getFiles: function(folderId) {
-    const folder = folderId ? DriveApp.getFolderById(folderId) : DriveApp.getRootFolder();
-    const files = folder.getFiles();
-    const folders = folder.getFolders();
+const DriveService = {
+  getStructure: function() {
+    const folders = DriveApp.getRootFolder().getFolders();
+    const files = DriveApp.getRootFolder().getFiles();
     
-    let results = {
-      files: [],
-      folders: []
-    };
-
+    let result = { folders: [], files: [] };
+    
     while (folders.hasNext()) {
       let f = folders.next();
-      results.folders.push({
-        id: f.getId(),
-        name: f.getName(),
-        items: '---'
-      });
+      result.folders.push({ id: f.getId(), name: f.getName(), items: 'Check Drive' });
     }
-
+    
     while (files.hasNext()) {
       let f = files.next();
-      results.files.push({
-        id: f.getId(),
-        name: f.getName(),
-        size: (f.getSize() / (1024 * 1024)).toFixed(2) + ' MB',
+      result.files.push({ 
+        id: f.getId(), 
+        name: f.getName(), 
+        size: Math.round(f.getSize() / 1024 / 1024 * 10) / 10 + ' MB',
         date: Utilities.formatDate(f.getLastUpdated(), "GMT+7", "dd/MM/yyyy"),
         type: f.getMimeType()
       });
     }
+    
+    return result;
+  },
 
-    return results;
+  deleteItem: function(id) {
+    const file = DriveApp.getFileById(id);
+    file.setTrashed(true);
+    return { status: 'success' };
   }
 };
