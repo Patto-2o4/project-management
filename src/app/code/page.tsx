@@ -1,109 +1,130 @@
+
+"use client"
+
 import Navigation from '@/components/Navigation';
 import CodeDisplay from '@/components/CodeDisplay';
 import { Button } from '@/components/ui/button';
-import { ExternalLink, Terminal, Shield } from 'lucide-react';
+import { ExternalLink, Terminal, Shield, MessageSquare, Clock } from 'lucide-react';
 
 export default function CodePage() {
   const codeGs = `/**
- * Google Apps Script: Portfolio Headless CMS
- * Purpose: Serves Google Sheet data as a public JSON API
+ * Google Apps Script: Zero-Cost Task Manager Backend
+ * Purpose: Handles Task CRUD, Discord Notifications, and Interactions
  */
 
+const SHEET_NAME = "tasks";
+const CONFIG_SHEET = "config";
+
 function doGet(e) {
+  const action = e.parameter.action;
+  
+  if (action === "fetch") return fetchTasks();
+  if (action === "sync") return syncTask(e.parameter.id, e.parameter.status);
+  
+  return renderMessage("Task Manager API is Live.");
+}
+
+function doPost(e) {
+  // Handle Discord Interactions (Buttons)
   try {
-    const data = getProjectsData();
-    const output = ContentService.createTextOutput(JSON.stringify(data));
-    output.setMimeType(ContentService.MimeType.JSON);
+    const data = JSON.parse(e.postData.contents);
     
-    // Set CORS headers for public access
-    return setCorsHeaders(output);
-  } catch (error) {
-    const errorOutput = ContentService.createTextOutput(JSON.stringify({
-      status: "error",
-      message: error.toString(),
-      code: 500
-    }));
-    errorOutput.setMimeType(ContentService.MimeType.JSON);
-    return setCorsHeaders(errorOutput);
+    // Discord Interaction Logic
+    if (data.type === 3) { // Message Component (Button)
+      const taskId = data.data.custom_id;
+      updateTaskStatus(taskId, "done");
+      
+      return ContentService.createTextOutput(JSON.stringify({
+        type: 4,
+        data: { content: "✅ Task marked as Done directly from Discord!" }
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    // Web App Logic
+    const payload = JSON.parse(e.postData.contents);
+    if (payload.action === "create") return createTask(payload.data);
+    
+  } catch (err) {
+    return renderMessage("Error: " + err.toString());
   }
 }
 
-function getProjectsData() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName("projects");
+/**
+ * DAILY BRIEF: Send 7:00 AM Discord Notification
+ * Setup: Run this function via Time-driven trigger
+ */
+function sendDailyBrief() {
+  const tasks = getActiveTasks();
+  const webhookUrl = getDiscordWebhook();
   
-  if (!sheet) {
-    throw new Error("Sheet 'projects' not found. Please create a sheet named 'projects'.");
-  }
+  if (!webhookUrl || tasks.length === 0) return;
   
-  const range = sheet.getDataRange();
-  const values = range.getValues();
+  const embed = {
+    title: "☀️ MORNING BRIEF - " + new Date().toLocaleDateString(),
+    description: "Here are your pending tasks for today:",
+    color: 5814783, // Indigo
+    fields: tasks.map(t => ({
+      name: t.priority === "bug" ? "🔴 " + t.title : "🔹 " + t.title,
+      value: t.description.substring(0, 100) + "...",
+      inline: false
+    })),
+    footer: { text: "Click below to complete tasks." }
+  };
   
-  if (values.length < 2) return []; // Only headers or empty
-  
-  const headers = values[0];
-  const results = [];
-  
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    const project = {};
-    
-    headers.forEach((header, index) => {
-      let value = row[index];
-      
-      // LOGIC CHUYỂN ĐỔI DỮ LIỆU
-      
-      // Case: tools (comma separated string to array)
-      if (header === "tools" && typeof value === "string") {
-        project[header] = value.split(',').map(item => item.trim()).filter(Boolean);
-      } 
-      // Case: isFeatured (boolean coercion)
-      else if (header === "isFeatured") {
-        project[header] = Boolean(value);
-      }
-      // Case: process_json (JSON string to array/object)
-      else if (header === "process_json") {
-        try {
-          project[header] = value ? JSON.parse(value) : [];
-        } catch (e) {
-          project[header] = [];
-        }
-      }
-      // Case: technicalSpecs_json (JSON string to object)
-      else if (header === "technicalSpecs_json") {
-        try {
-          project[header] = value ? JSON.parse(value) : {};
-        } catch (e) {
-          project[header] = {};
-        }
-      }
-      // Default: regular string/number
-      else {
-        project[header] = value;
-      }
-    });
-    
-    results.push(project);
-  }
-  
-  return results;
+  // Interactive Buttons (Requires Discord Bot Auth, else use standard webhook)
+  UrlFetchApp.fetch(webhookUrl, {
+    method: "POST",
+    contentType: "application/json",
+    payload: JSON.stringify({
+      content: "@everyone Daily task reminder!",
+      embeds: [embed]
+    })
+  });
 }
 
-function setCorsHeaders(output) {
-  return output
-    .addHeader('Access-Control-Allow-Origin', '*')
-    .addHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
-    .addHeader('Access-Control-Allow-Headers', 'Content-Type');
+// --- HELPER FUNCTIONS ---
+
+function getActiveTasks() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  return data.slice(1)
+    .map(row => {
+      let obj = {};
+      headers.forEach((h, i) => obj[h] = row[i]);
+      return obj;
+    })
+    .filter(t => t.status !== "done");
+}
+
+function updateTaskStatus(id, status) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  const data = sheet.getDataRange().getValues();
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][0] == id) {
+      sheet.getRange(i + 1, 3).setValue(status); // Assuming 3rd column is status
+      break;
+    }
+  }
+}
+
+function getDiscordWebhook() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG_SHEET);
+  return sheet.getRange("B1").getValue(); // Assuming B1 has the URL
+}
+
+function renderMessage(msg) {
+  return ContentService.createTextOutput(msg).setMimeType(ContentService.MimeType.TEXT);
 }`;
 
   const manifestJson = `{
-  "timeZone": "Asia/Ho_Chi_Minh",
+  "timeZone": "GMT",
   "dependencies": {},
   "exceptionLogging": "STACKDRIVER",
   "runtimeVersion": "V8",
   "webapp": {
     "executeAs": "USER_DEPLOYING",
-    "access": "ANYONE_ANONYMOUS"
+    "access": "ANYONE"
   }
 }`;
 
@@ -111,70 +132,52 @@ function setCorsHeaders(output) {
     <div className="min-h-screen pb-20">
       <Navigation />
       
-      <header className="pt-32 pb-12 bg-secondary/20 border-b border-white/5">
-        <div className="container mx-auto px-4">
-          <div className="max-w-3xl">
-            <h1 className="text-4xl font-headline font-bold mb-4">Core Implementation</h1>
-            <p className="text-lg text-muted-foreground">
-              Copy these snippets directly into your Google Apps Script editor to activate your headless CMS.
-            </p>
-          </div>
+      <header className="pt-32 pb-12 bg-secondary/30 border-b border-white/5">
+        <div className="container mx-auto px-4 text-center">
+          <h1 className="text-4xl font-headline font-bold mb-4">The Backend Logic</h1>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            This script transforms your Google Sheet into a powerful task engine with Discord triggers.
+          </p>
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-12">
-        <div className="grid lg:grid-cols-3 gap-12">
-          <div className="lg:col-span-2 space-y-12">
+        <div className="grid lg:grid-cols-4 gap-8">
+          <aside className="lg:col-span-1 space-y-6">
+            <div className="p-6 rounded-xl border border-primary/20 bg-secondary/20">
+              <h3 className="font-bold mb-4 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-primary" /> Automation
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Setup a <strong>Time-driven trigger</strong> in Apps Script to run <code>sendDailyBrief</code> every morning at 7:00 AM.
+              </p>
+            </div>
+            <div className="p-6 rounded-xl border border-white/5 bg-secondary/20">
+              <h3 className="font-bold mb-4 flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-primary" /> Webhooks
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Create a <code>config</code> sheet with your Discord Webhook URL in cell <strong>B1</strong> to enable notifications.
+              </p>
+            </div>
+          </aside>
+
+          <div className="lg:col-span-3 space-y-12">
             <section>
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-primary/20 text-accent">
-                  <Terminal className="w-5 h-5" />
-                </div>
+                <Terminal className="w-5 h-5 text-primary" />
                 <h2 className="text-2xl font-headline font-bold">Code.gs</h2>
               </div>
-              <CodeDisplay code={codeGs} language="javascript" title="Main Logic" />
-              <div className="mt-4 p-4 rounded-lg bg-secondary/50 border border-white/5 text-sm text-muted-foreground">
-                <strong>Note:</strong> Ensure your Google Sheet has a tab exactly named <code>projects</code> for this script to work.
-              </div>
+              <CodeDisplay code={codeGs} language="javascript" title="Task Engine" />
             </section>
 
             <section>
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-primary/20 text-accent">
-                  <Shield className="w-5 h-5" />
-                </div>
+                <Shield className="w-5 h-5 text-primary" />
                 <h2 className="text-2xl font-headline font-bold">appsscript.json</h2>
               </div>
-              <CodeDisplay code={manifestJson} language="json" title="Manifest File" />
-              <p className="mt-4 text-sm text-muted-foreground">
-                In Apps Script, click the gear icon (Project Settings) and check "Show 'appsscript.json' manifest file in editor" to edit this file.
-              </p>
+              <CodeDisplay code={manifestJson} language="json" title="Manifest" />
             </section>
-          </div>
-
-          <div className="space-y-8">
-            <div className="p-6 rounded-xl border border-primary/20 bg-card">
-              <h3 className="text-xl font-headline font-bold mb-4">Quick Links</h3>
-              <div className="space-y-3">
-                <Button asChild className="w-full justify-start bg-primary" variant="default">
-                  <a href="https://script.google.com" target="_blank" rel="noopener noreferrer">
-                    Open Apps Script <ExternalLink className="ml-auto w-4 h-4" />
-                  </a>
-                </Button>
-                <Button asChild className="w-full justify-start border-accent text-accent" variant="outline">
-                  <a href="https://sheets.new" target="_blank" rel="noopener noreferrer">
-                    Create New Sheet <ExternalLink className="ml-auto w-4 h-4" />
-                  </a>
-                </Button>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-xl border border-white/5 bg-secondary/30">
-              <h3 className="text-lg font-headline font-semibold mb-3">Deployment Tip</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                When deploying, always choose <strong>"New Deployment"</strong> and set <strong>"Who has access"</strong> to <strong>"Anyone"</strong>. If you update the code, you must create a new version for the changes to take effect on the public URL.
-              </p>
-            </div>
           </div>
         </div>
       </main>
