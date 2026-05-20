@@ -1,9 +1,9 @@
-
 "use client"
 
 import Link from 'next/link';
-import { Kanban, LayoutDashboard, Settings, BookOpen, FileCode, Zap } from 'lucide-react';
+import { LayoutDashboard, Settings, BookOpen, FileCode, Zap } from 'lucide-react';
 import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 export default function Navigation() {
   const pathname = usePathname();
@@ -15,42 +15,42 @@ export default function Navigation() {
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/5 bg-background/80 backdrop-blur-xl">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-headline font-bold text-xl group">
-          <div className="bg-primary p-1.5 rounded-xl shadow-lg shadow-primary/20 transition-transform group-hover:scale-110">
-            <Zap className="w-5 h-5 text-white" />
-          </div>
-          <span className="tracking-tight hidden sm:inline text-white">ZeroCost<span className="text-primary">Tasker</span></span>
+    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/10 bg-background/95">
+      <div className="container mx-auto px-4 h-14 flex items-center justify-between">
+        <Link href="/" className="flex items-center gap-2 font-bold text-lg">
+          <Zap className="w-5 h-5 text-primary fill-primary" />
+          <span className="tracking-tight text-white">Patto<span className="text-primary">Drive</span></span>
         </Link>
         
-        <div className="flex items-center gap-1 sm:gap-4">
+        <div className="flex items-center gap-2">
           {navItems.map((item) => (
             <Link 
               key={item.href}
               href={item.href} 
-              className={`text-xs font-bold uppercase tracking-widest flex items-center gap-2 transition-all px-4 py-2.5 rounded-full border ${
+              className={cn(
+                "text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 px-3 py-1.5 rounded transition-colors",
                 pathname === item.href 
-                  ? 'text-primary bg-primary/10 border-primary/20' 
-                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-white/5'
-              }`}
+                  ? 'text-primary bg-primary/10' 
+                  : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
+              )}
             >
               <item.icon className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{item.label}</span>
+              <span className="hidden sm:inline">{item.label}</span>
             </Link>
           ))}
           
-          <div className="w-px h-6 bg-white/10 mx-2 hidden sm:block"></div>
+          <div className="w-px h-4 bg-white/10 mx-1"></div>
           
           <Link 
             href="/settings" 
-            className={`p-2.5 rounded-full transition-all border ${
+            className={cn(
+              "p-2 rounded transition-colors",
               pathname === '/settings' 
-                ? 'text-primary bg-primary/10 border-primary/20' 
-                : 'text-muted-foreground border-transparent hover:text-primary hover:bg-primary/5'
-            }`}
+                ? 'text-primary bg-primary/10' 
+                : 'text-muted-foreground hover:text-primary hover:bg-white/5'
+            )}
           >
-            <Settings className="w-5 h-5" />
+            <Settings className="w-4 h-4" />
           </Link>
         </div>
       </div>

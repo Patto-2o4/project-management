@@ -1,11 +1,10 @@
-
 "use client"
 
 import { useState, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Clock, Zap, MoreVertical, CheckCircle2 } from 'lucide-react';
+import { Clock, Zap, MoreVertical, CheckCircle2, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 type TaskStatus = 'todo' | 'in-progress' | 'done';
@@ -27,7 +26,7 @@ const initialTasks: Task[] = [
 ];
 
 const columns = [
-  { id: 'todo', title: 'Cần làm', color: 'border-t-slate-500' },
+  { id: 'todo', title: 'Cần làm', color: 'border-t-slate-400' },
   { id: 'in-progress', title: 'Đang làm', color: 'border-t-indigo-500' },
   { id: 'done', title: 'Hoàn thành', color: 'border-t-green-500' },
 ];
@@ -43,42 +42,29 @@ export default function KanbanBoard() {
 
   const onDragEnd = (result: DropResult) => {
     const { destination, source, draggableId } = result;
-
     if (!destination) return;
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
-    // --- OPTIMISTIC UI PIPELINE ---
     const newTasks = Array.from(tasks);
     const taskIndex = newTasks.findIndex(t => t.id === draggableId);
     if (taskIndex === -1) return;
 
     const task = newTasks[taskIndex];
-    const oldStatus = task.status;
-    const newStatus = destination.droppableId as TaskStatus;
-
-    // Cập nhật state cục bộ ngay lập tức (0ms perceived latency)
-    task.status = newStatus;
+    task.status = destination.droppableId as TaskStatus;
     setTasks(newTasks);
 
     toast({
-      title: "Cập nhật trạng thái",
-      description: `Đã chuyển "${task.title}" sang cột ${newStatus}.`,
-      duration: 1500,
+      title: "Cập nhật thành công",
+      description: `Đã chuyển sang cột ${destination.droppableId}`,
+      duration: 1000,
     });
-
-    // Gửi ngầm request sang Google Apps Script
-    // fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'update', id: draggableId, status: newStatus }) })
-    //   .catch(err => { 
-    //      Rollback logic if failed
-    //      setTasks(prev => prev.map(t => t.id === draggableId ? {...t, status: oldStatus} : t));
-    //   });
   };
 
   const getPriorityBadge = (p: TaskPriority) => {
     switch (p) {
-      case 'bug': return <Badge variant="destructive" className="bg-red-950/30 text-red-400 border-red-500/20 font-bold px-3">🐛 Sửa lỗi</Badge>;
-      case 'feature': return <Badge className="bg-purple-950/30 text-purple-400 border-purple-500/20 font-bold px-3">✨ Tính năng</Badge>;
-      case 'meeting': return <Badge className="bg-blue-950/30 text-blue-400 border-blue-500/20 font-bold px-3">📅 Họp hành</Badge>;
+      case 'bug': return <Badge variant="destructive" className="bg-red-500/10 text-red-400 border-red-500/20 text-[10px]">🐛 Sửa lỗi</Badge>;
+      case 'feature': return <Badge className="bg-purple-500/10 text-purple-400 border-purple-500/20 text-[10px]">✨ Tính năng</Badge>;
+      case 'meeting': return <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/20 text-[10px]">📅 Họp hành</Badge>;
     }
   };
 
@@ -86,17 +72,17 @@ export default function KanbanBoard() {
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {columns.map(col => (
-          <div key={col.id} className="flex flex-col gap-4">
-            <div className={`flex items-center justify-between px-3 border-t-2 ${col.color} pt-4`}>
-              <h3 className="font-headline font-bold text-[10px] uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-3">
+          <div key={col.id} className="flex flex-col gap-3">
+            <div className={`flex items-center justify-between px-2 border-t-2 ${col.color} pt-3`}>
+              <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                 {col.title}
-                <span className="w-5 h-5 flex items-center justify-center bg-secondary/50 rounded-full text-[9px] font-bold opacity-70">
+                <span className="bg-white/5 px-2 py-0.5 rounded text-[9px]">
                   {tasks.filter(t => t.status === col.id).length}
                 </span>
               </h3>
-              <Button variant="ghost" size="icon" className="h-6 w-6 opacity-30 hover:opacity-100">
+              <Button variant="ghost" size="icon" className="h-5 w-5 opacity-50">
                 <MoreVertical className="w-3 h-3" />
               </Button>
             </div>
@@ -106,7 +92,10 @@ export default function KanbanBoard() {
                 <div
                   {...provided.droppableProps}
                   ref={provided.innerRef}
-                  className={`kanban-column transition-all duration-300 ${snapshot.isDraggingOver ? 'bg-indigo-500/5 border-indigo-500/10' : ''}`}
+                  className={cn(
+                    "kanban-column min-h-[500px] transition-colors",
+                    snapshot.isDraggingOver && "bg-secondary/60"
+                  )}
                 >
                   {tasks
                     .filter(t => t.status === col.id)
@@ -117,31 +106,36 @@ export default function KanbanBoard() {
                             ref={provided.innerRef}
                             {...provided.draggableProps}
                             {...provided.dragHandleProps}
-                            className={`task-card group relative ${snapshot.isDragging ? 'shadow-2xl ring-2 ring-primary/50 border-primary scale-[1.02] z-50' : ''}`}
+                            className={cn(
+                              "task-card",
+                              snapshot.isDragging && "ring-2 ring-primary border-transparent shadow-xl"
+                            )}
                           >
-                            <div className="flex items-center justify-between mb-4">
+                            <div className="flex items-center justify-between mb-3">
                               {getPriorityBadge(task.priority)}
-                              <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground font-medium uppercase tracking-tighter">
-                                <Clock className="w-3 h-3" />
-                                <span>{task.updatedAt}</span>
+                              <div className="flex items-center gap-1 text-[9px] text-muted-foreground">
+                                <Clock className="w-2.5 h-2.5" />
+                                {task.updatedAt}
                               </div>
                             </div>
-                            <h4 className="font-bold text-[15px] mb-2 leading-snug group-hover:text-primary transition-colors pr-6">
+                            <h4 className="font-bold text-sm mb-1.5 leading-tight">
                               {task.title}
                             </h4>
-                            <p className="text-[12px] text-muted-foreground mb-6 line-clamp-2 leading-relaxed opacity-70 group-hover:opacity-100 transition-opacity">
+                            <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
                               {task.description}
                             </p>
                             
-                            <div className="flex items-center justify-between pt-4 border-t border-white/5">
-                              <div className="flex -space-x-2">
-                                <div className="w-6 h-6 rounded-full bg-indigo-500 border-2 border-card flex items-center justify-center text-[8px] font-bold shadow-sm">UV</div>
-                                <div className="w-6 h-6 rounded-full bg-slate-800 border-2 border-card flex items-center justify-center text-[8px] font-bold shadow-sm text-slate-400">+1</div>
+                            <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between">
+                              <div className="flex items-center gap-1.5">
+                                <div className="w-5 h-5 rounded-full bg-primary/20 flex items-center justify-center">
+                                  <User className="w-3 h-3 text-primary" />
+                                </div>
+                                <span className="text-[9px] text-muted-foreground font-bold">DEV_1</span>
                               </div>
                               {task.status === 'done' ? (
-                                <CheckCircle2 className="w-4 h-4 text-green-500 opacity-80" />
+                                <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
                               ) : (
-                                <Zap className={`w-4 h-4 ${task.priority === 'bug' ? 'text-red-500' : 'text-primary'} opacity-20 group-hover:opacity-100 transition-opacity`} />
+                                <Zap className="w-3.5 h-3.5 text-primary opacity-30" />
                               )}
                             </div>
                           </div>
@@ -149,13 +143,6 @@ export default function KanbanBoard() {
                       </Draggable>
                     ))}
                   {provided.placeholder}
-                  
-                  {tasks.filter(t => t.status === col.id).length === 0 && (
-                    <div className="flex flex-col items-center justify-center h-40 border-2 border-dashed border-white/5 rounded-2xl opacity-10">
-                      <Zap className="w-6 h-6 mb-2" />
-                      <span className="text-[10px] font-bold uppercase tracking-widest">Trống</span>
-                    </div>
-                  )}
                 </div>
               )}
             </Droppable>
