@@ -1,49 +1,54 @@
-/**
- * @fileOverview ĐIỀM ĐẾN CHÍNH (Router)
- * Tệp này nằm trên Google Apps Script, đón các yêu cầu từ Web gửi đến.
- */
 
 /**
- * Xử lý yêu cầu lấy dữ liệu (GET)
+ * PATTO DRIVE V2 - BACKEND ROUTER
+ * Xử lý mọi yêu cầu từ giao diện Next.js
  */
+
 function doGet(e) {
   const action = e.parameter.action;
+  let result = [];
   
-  // Dựa vào "action" để biết Web đang muốn gì
-  switch (action) {
-    case 'getTasks':
-      return createJsonResponse(getTasksFromSheet());
-    case 'getDriveStructure':
-      return createJsonResponse(getDriveFiles());
-    default:
-      return createJsonResponse({ error: 'Hành động không hợp lệ' });
+  try {
+    switch (action) {
+      case 'getTasks':
+        result = getTasksFromSheet();
+        break;
+      case 'getDriveFiles':
+        result = getDriveFilesList();
+        break;
+      default:
+        result = { error: 'Action not found' };
+    }
+  } catch (err) {
+    result = { error: err.toString() };
   }
+
+  return ContentService.createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
-/**
- * Xử lý yêu cầu gửi dữ liệu (POST)
- */
 function doPost(e) {
   const data = JSON.parse(e.postData.contents);
   const action = data.action;
   const payload = data.payload;
+  let response = { success: false };
 
-  switch (action) {
-    case 'createTask':
-      return createJsonResponse(saveTaskToSheet(payload));
-    case 'updateTaskStatus':
-      return createJsonResponse(updateStatusInSheet(payload.id, payload.status));
-    case 'testConnection':
-      return createJsonResponse({ success: true, message: 'Kết nối Google Apps Script thành công!' });
-    default:
-      return createJsonResponse({ success: false, message: 'Hành động POST không hợp lệ' });
+  try {
+    switch (action) {
+      case 'createTask':
+        response = createTaskInSheet(payload);
+        break;
+      case 'updateTaskStatus':
+        response = updateStatusInSheet(payload.id, payload.status);
+        break;
+      case 'testConnection':
+        response = { success: true, message: 'Connected to Apps Script!' };
+        break;
+    }
+  } catch (err) {
+    response = { success: false, error: err.toString() };
   }
-}
 
-/**
- * Hàm hỗ trợ trả về dữ liệu dạng JSON cho trình duyệt hiểu được
- */
-function createJsonResponse(data) {
-  return ContentService.createTextOutput(JSON.stringify(data))
+  return ContentService.createTextOutput(JSON.stringify(response))
     .setMimeType(ContentService.MimeType.JSON);
 }

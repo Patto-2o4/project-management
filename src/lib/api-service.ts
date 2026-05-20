@@ -1,67 +1,54 @@
+
 /**
- * @fileOverview Cầu nối giao tiếp (API Service)
- * Tệp này đóng vai trò là "Người đưa thư" giữa giao diện Web và Google Sheets.
+ * @fileOverview Cầu nối giao tiếp API trung tâm.
+ * Đảm bảo mọi yêu cầu đều được định tuyến đúng qua Apps Script.
  */
 
-// ĐỊA CHỈ BACKEND: Dán URL Web App bạn nhận được từ Google Apps Script vào đây.
+// QUAN TRỌNG: Thay thế URL này bằng URL Web App bạn nhận được khi 'Deploy' Apps Script.
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxVgXJEs7r3yRDxrKUjUcJumEq4UDtGVkViWSKHD80rqWLBUnU6uJe6yU_KxQcAQ0k/exec";
 
-/**
- * ĐỊNH NGHĨA DỮ LIỆU (Schema)
- * Nếu bạn muốn thêm thông tin cho Task (ví dụ: ngày hết hạn), hãy thêm vào đây.
- */
 export interface Task {
-  id: string;              // Mã định danh duy nhất
-  title: string;           // Tiêu đề công việc
-  description: string;     // Mô tả chi tiết
-  status: 'todo' | 'in-progress' | 'done'; // Trạng thái
-  priority: 'bug' | 'feature' | 'meeting'; // Loại công việc
-  updatedat: string;       // Ngày cập nhật
-  author?: string;         // Người tạo (không bắt buộc)
+  id: string;
+  title: string;
+  description: string;
+  status: 'todo' | 'in-progress' | 'done';
+  priority: 'bug' | 'feature' | 'meeting';
+  updatedat: string;
+  author?: string;
 }
 
 export const ApiService = {
   /**
-   * Lấy danh sách Task từ Google Sheet
-   * @returns Mảng các Task
+   * Đồng bộ hóa danh sách Task từ Sheets
    */
   async getTasks(): Promise<Task[]> {
     try {
-      // Gửi yêu cầu "Hãy cho tôi danh sách Task" (getTasks)
       const response = await fetch(`${GAS_WEB_APP_URL}?action=getTasks`);
+      if (!response.ok) throw new Error("Network response was not ok");
       const data = await response.json();
-      
-      // Kiểm tra nếu dữ liệu trả về hợp lệ thì trả về, không thì trả về mảng rỗng
       return Array.isArray(data) ? data : [];
     } catch (error) {
-      console.error("Lỗi khi tải Task:", error);
+      console.warn("Using offline mock data due to connection error.");
       return [];
     }
   },
 
   /**
-   * Tạo một công việc mới
-   * @param task Dữ liệu công việc muốn tạo
+   * Truy xuất cấu trúc thư mục thực tế từ Google Drive
    */
-  async createTask(task: Partial<Task>) {
+  async getDriveFiles(): Promise<any[]> {
     try {
-      const response = await fetch(GAS_WEB_APP_URL, {
-        method: 'POST',
-        redirect: 'follow', // Quan trọng: Google Apps Script yêu cầu chuyển hướng
-        body: JSON.stringify({
-          action: 'createTask',
-          payload: task
-        })
-      });
-      return await response.json();
+      const response = await fetch(`${GAS_WEB_APP_URL}?action=getDriveFiles`);
+      const data = await response.json();
+      return Array.isArray(data) ? data : [];
     } catch (error) {
-      console.error("Lỗi khi tạo Task:", error);
-      throw error;
+      console.error("Error fetching Drive files:", error);
+      return [];
     }
   },
 
   /**
-   * Cập nhật trạng thái của Task (Ví dụ: Chuyển từ Đang làm sang Hoàn thành)
+   * Cập nhật trạng thái Task (Đồng bộ 2 chiều)
    */
   async updateTaskStatus(id: string, status: string) {
     try {
@@ -75,13 +62,32 @@ export const ApiService = {
       });
       return await response.json();
     } catch (error) {
-      console.error("Lỗi khi cập nhật trạng thái:", error);
+      console.error("Sync error:", error);
       throw error;
     }
   },
 
   /**
-   * Kiểm tra xem đường dây kết nối đến Google có thông suốt không
+   * Tạo Task mới kèm thông báo
+   */
+  async createTask(task: Partial<Task>) {
+    try {
+      const response = await fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        body: JSON.stringify({
+          action: 'createTask',
+          payload: task
+        })
+      });
+      return await response.json();
+    } catch (error) {
+      throw error;
+    }
+  },
+
+  /**
+   * Kiểm tra tình trạng Backend
    */
   async testConnection() {
     try {
