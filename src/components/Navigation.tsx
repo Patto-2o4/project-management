@@ -1,36 +1,18 @@
 
 "use client"
 
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { LayoutDashboard, Settings, BookOpen, FileCode, Zap, HardDrive } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Navigation() {
   const pathname = usePathname();
-  const [user, setUser] = useState<any>(null);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    const checkUser = () => {
-      const savedUser = localStorage.getItem('patto_user');
-      if (savedUser) setUser(JSON.parse(savedUser));
-      else setUser(null);
-    };
-
-    checkUser();
-    window.addEventListener('storage', checkUser);
-    return () => window.removeEventListener('storage', checkUser);
-  }, [pathname]);
 
   const navItems = [
     { label: 'Tài liệu', href: '/guide', icon: BookOpen },
     { label: 'Drive', href: '/drive', icon: HardDrive },
-    { label: 'Ứng dụng', href: '/dashboard', icon: LayoutDashboard },
+    { label: 'Workspace', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Mã nguồn', href: '/code', icon: FileCode },
   ];
 
@@ -68,27 +50,13 @@ export default function Navigation() {
           <Link 
             href="/settings" 
             className={cn(
-              "flex items-center gap-2 p-1 pl-1 pr-3 rounded-full transition-all border",
+              "flex items-center gap-2 p-2 rounded-full transition-all border",
               pathname === '/settings' 
                 ? 'border-blue-200 bg-blue-50 text-blue-600' 
                 : 'border-transparent text-slate-500 hover:bg-slate-50'
             )}
           >
-            {!mounted ? (
-              <Skeleton className="h-7 w-7 rounded-full" />
-            ) : user ? (
-              <Avatar className="h-7 w-7">
-                <AvatarImage src={user.picture} />
-                <AvatarFallback>{user.name?.[0]}</AvatarFallback>
-              </Avatar>
-            ) : (
-              <div className="p-1.5 rounded-full bg-slate-100">
-                <Settings className="w-4 h-4" />
-              </div>
-            )}
-            <span className="text-xs font-bold hidden md:inline">
-              {!mounted ? '...' : user ? 'Profile' : 'Settings'}
-            </span>
+            <Settings className="w-5 h-5" />
           </Link>
         </div>
       </div>
