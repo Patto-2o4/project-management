@@ -4,26 +4,10 @@ import { useState, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Clock, Zap, CheckCircle2, User, Wifi, WifiOff } from 'lucide-react';
+import { Clock, Zap, CheckCircle2, User, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-type TaskStatus = 'todo' | 'in-progress' | 'done';
-type TaskPriority = 'bug' | 'feature' | 'meeting';
-
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  updatedAt: string;
-}
-
-const initialTasks: Task[] = [
-  { id: '1', title: '[FIX] - Rò rỉ Auth Token', description: 'Kiểm tra memory leak trong OAuth handler tại middleware.', status: 'todo', priority: 'bug', updatedAt: '2 giờ trước' },
-  { id: '2', title: '[FEAT] - Discord Buttons', description: 'Triển khai nút bấm tương tác cho webhooks sử dụng Interaction Endpoint.', status: 'in-progress', priority: 'feature', updatedAt: '1 giờ trước' },
-  { id: '3', title: '[MEET] - Họp Weekly Sync', description: 'Review lộ trình phát triển quý 3 và thống nhất KPI.', status: 'done', priority: 'meeting', updatedAt: 'Hôm qua' },
-];
+import { ApiService, Task } from '@/lib/api-service';
+import { Button } from '@/components/ui/button';
 
 const columns = [
   { id: 'todo', title: 'Cần làm', color: 'bg-slate-50' },
@@ -32,18 +16,30 @@ const columns = [
 ];
 
 export default function KanbanBoard() {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [isMounted, setIsMounted] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'online' | 'offline' | 'syncing'>('online');
+  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+
+  const fetchTasks = async () => {
+    setIsLoading(true);
+    setSyncStatus('syncing');
+    try {
+      const data = await ApiService.getTasks();
+      setTasks(data);
+      setSyncStatus('online');
+    } catch (error) {
+      setSyncStatus('offline');
+      toast({ variant: "destructive", title: "Lỗi nạp dữ liệu", description: "Không thể kết nối với Google Sheet." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
     setIsMounted(true);
-    const wakeUpServer = async () => {
-      setSyncStatus('syncing');
-      setTimeout(() => setSyncStatus('online'), 1500);
-    };
-    wakeUpServer();
+    fetchTasks();
   }, []);
 
   const onDragEnd = async (result: DropResult) => {
@@ -52,10 +48,11 @@ export default function KanbanBoard() {
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
     const previousTasks = [...tasks];
+    const newStatus = destination.droppableId as Task['status'];
     
     const newTasks = tasks.map(t => {
       if (t.id === draggableId) {
-        return { ...t, status: destination.droppableId as TaskStatus };
+        return { ...t, status: newStatus };
       }
       return t;
     });
@@ -64,21 +61,21 @@ export default function KanbanBoard() {
     setSyncStatus('syncing');
 
     try {
-      const isSuccess = Math.random() > 0.05; 
-      if (!isSuccess) throw new Error("Connection lost");
+      await ApiService.updateTaskStatus(draggableId, newStatus);
       setSyncStatus('online');
+      toast({ title: "Đã cập nhật", description: `Task chuyển sang ${newStatus}` });
     } catch (error) {
       setTasks(previousTasks);
       setSyncStatus('offline');
       toast({
         variant: "destructive",
         title: "Lỗi đồng bộ (Rollback)",
-        description: "Đang khôi phục vị trí cũ.",
+        description: "Đang khôi phục vị trí cũ trên giao diện.",
       });
     }
   };
 
-  const getPriorityBadge = (p: TaskPriority) => {
+  const getPriorityBadge = (p: Task['priority']) => {
     switch (p) {
       case 'bug': return <Badge variant="outline" className="rounded-md border-red-200 text-red-600 bg-red-50 px-2 py-0 text-[10px] font-bold uppercase">Bug Fix</Badge>;
       case 'feature': return <Badge variant="outline" className="rounded-md border-blue-200 text-blue-600 bg-blue-50 px-2 py-0 text-[10px] font-bold uppercase">Feature</Badge>;
@@ -90,7 +87,7 @@ export default function KanbanBoard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between">
         <div className={cn(
           "flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-full border transition-all",
           syncStatus === 'online' ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
@@ -98,8 +95,12 @@ export default function KanbanBoard() {
           "bg-red-50 text-red-600 border-red-100"
         )}>
           {syncStatus === 'online' ? <Wifi className="w-3.5 h-3.5" /> : syncStatus === 'syncing' ? <Zap className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-          {syncStatus === 'online' ? "Đã kết nối" : syncStatus === 'syncing' ? "Đang đồng bộ..." : "Ngoại tuyến"}
+          {syncStatus === 'online' ? "Đã kết nối Sheets" : syncStatus === 'syncing' ? "Đang đồng bộ..." : "Lỗi kết nối"}
         </div>
+        <Button variant="ghost" size="sm" onClick={fetchTasks} className="text-slate-400 hover:text-blue-600">
+          <RefreshCw className={cn("w-4 h-4 mr-2", isLoading && "animate-spin")} />
+          Làm mới dữ liệu
+        </Button>
       </div>
 
       <DragDropContext onDragEnd={onDragEnd}>
@@ -144,7 +145,7 @@ export default function KanbanBoard() {
                                 {getPriorityBadge(task.priority)}
                                 <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold">
                                   <Clock className="w-3 h-3" />
-                                  {task.updatedAt}
+                                  {new Date(task.updatedat).toLocaleDateString('vi-VN')}
                                 </div>
                               </div>
                               <h4 className="font-bold text-[16px] mb-2 text-slate-800 leading-snug tracking-tight">
@@ -159,7 +160,9 @@ export default function KanbanBoard() {
                                   <div className="w-7 h-7 rounded-full blue-gradient flex items-center justify-center shadow-md shadow-blue-100">
                                     <User className="w-4 h-4 text-white" />
                                   </div>
-                                  <span className="text-xs text-slate-600 font-bold">Dev_01</span>
+                                  <span className="text-xs text-slate-600 font-bold truncate max-w-[80px]">
+                                    {task.author ? task.author.split('@')[0] : 'Guest'}
+                                  </span>
                                 </div>
                                 {task.status === 'done' ? (
                                   <div className="bg-emerald-50 p-1.5 rounded-full">

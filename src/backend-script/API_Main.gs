@@ -1,8 +1,12 @@
-
 /**
- * Patto Drive v2 - API Router
- * Xử lý các yêu cầu HTTP từ Web App và các nền tảng bên thứ 3 (Discord, GitHub).
+ * @fileOverview Router chính xử lý các yêu cầu HTTP từ Frontend.
  */
+
+const CONFIG = {
+  SHEET_ID: "", // Sẽ được điền tự động hoặc lấy từ thuộc tính dự án
+  DISCORD_WEBHOOK: "",
+  ADMIN_EMAIL: Session.getActiveUser().getEmail()
+};
 
 function doGet(e) {
   const action = e.parameter.action;
@@ -11,16 +15,23 @@ function doGet(e) {
   try {
     switch (action) {
       case 'getTasks':
-        response = TaskService.getAllTasks();
+        response = Service_Sheet.getTasks();
         break;
-      case 'getDrive':
-        response = DriveService.getStructure();
+      case 'getDriveFiles':
+        response = Service_Drive.getFiles();
+        break;
+      case 'getEcosystemData':
+        response = {
+          tasks: Service_Sheet.getTasks(),
+          photos: Service_Drive.getPhotos(),
+          user: { email: CONFIG.ADMIN_EMAIL, name: Session.getActiveUser().getUsername() }
+        };
         break;
       default:
-        response = { status: 'error', message: 'Hành động không xác định' };
+        response = { error: "Action not found" };
     }
   } catch (err) {
-    response = { status: 'error', message: err.message };
+    response = { error: err.toString() };
   }
 
   return ContentService.createTextOutput(JSON.stringify(response))
@@ -28,36 +39,30 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  let data;
-  try {
-    data = JSON.parse(e.postData.contents);
-  } catch (err) {
-    data = e.parameter;
-  }
-
-  const action = data.action || e.parameter.action;
-  let result;
+  const data = JSON.parse(e.postData.contents);
+  const action = data.action;
+  let response;
 
   try {
     switch (action) {
       case 'createTask':
-        result = TaskService.add(data);
-        NotificationService.sendDiscordAlert(data);
-        NotificationService.sendEmailConfirm(data);
+        response = Service_Sheet.createTask(data.payload);
+        Service_Notification.sendDiscord(`🚀 **Task Mới:** ${data.payload.title}`);
+        Service_Notification.sendEmail(CONFIG.ADMIN_EMAIL, "Xác nhận Task Mới", `Bạn vừa tạo task: ${data.payload.title}`);
         break;
       case 'updateTaskStatus':
-        result = TaskService.updateStatus(data.id, data.status);
+        response = Service_Sheet.updateTaskStatus(data.payload.id, data.payload.status);
         break;
-      case 'discordInteraction':
-        result = NotificationService.handleDiscordClick(data);
+      case 'testConnection':
+        response = { success: true, message: "Kết nối Google Apps Script thành công!" };
         break;
       default:
-        result = { status: 'error', message: 'Action Post không hợp lệ' };
+        response = { error: "Post action not found" };
     }
   } catch (err) {
-    result = { status: 'error', message: err.message };
+    response = { error: err.toString() };
   }
 
-  return ContentService.createTextOutput(JSON.stringify(result))
+  return ContentService.createTextOutput(JSON.stringify(response))
     .setMimeType(ContentService.MimeType.JSON);
 }

@@ -1,66 +1,63 @@
-
 /**
- * Patto Drive v2 - Sheet Service
- * Quản lý Database trên Google Sheets.
+ * @fileOverview Quản lý dữ liệu trong Google Sheets (Database Layer).
  */
 
-const TaskService = {
-  getSpreadsheet: function() {
-    // Tìm hoặc tạo Sheet tên "Patto_DB"
-    const files = DriveApp.getFilesByName("Patto_DB");
-    if (files.hasNext()) {
-      return SpreadsheetApp.open(files.next());
+const Service_Sheet = {
+  getSheet: function() {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName("Tasks");
+    if (!sheet) {
+      sheet = ss.insertSheet("Tasks");
+      sheet.appendRow(["ID", "Title", "Description", "Status", "Priority", "UpdatedAt", "Author"]);
+      sheet.getRange(1, 1, 1, 7).setFontWeight("bold").setBackground("#f3f3f3");
     }
-    const ss = SpreadsheetApp.create("Patto_DB");
-    const sheet = ss.getSheets()[0];
-    sheet.appendRow(["id", "title", "description", "status", "priority", "updatedAt", "userEmail"]);
-    return ss;
+    return sheet;
   },
 
-  getAllTasks: function() {
-    const ss = this.getSpreadsheet();
-    const sheet = ss.getSheets()[0];
+  getTasks: function() {
+    const sheet = this.getSheet();
     const data = sheet.getDataRange().getValues();
     const headers = data.shift();
     
     return data.map(row => {
-      let obj = {};
-      headers.forEach((h, i) => obj[h] = row[i]);
-      return obj;
+      let task = {};
+      headers.forEach((header, index) => {
+        task[header.toLowerCase()] = row[index];
+      });
+      return task;
     });
   },
 
-  add: function(taskData) {
-    const ss = this.getSpreadsheet();
-    const sheet = ss.getSheets()[0];
-    const id = "TASK_" + new Date().getTime();
+  createTask: function(taskData) {
+    const sheet = this.getSheet();
+    const id = Utilities.getUuid();
     const timestamp = new Date().toISOString();
+    const author = Session.getActiveUser().getEmail();
     
     sheet.appendRow([
       id,
       taskData.title,
       taskData.description,
-      'todo',
-      taskData.priority,
+      taskData.status || 'todo',
+      taskData.priority || 'feature',
       timestamp,
-      Session.getActiveUser().getEmail()
+      author
     ]);
     
-    return { status: 'success', id: id };
+    return { success: true, id: id };
   },
 
-  updateStatus: function(id, status) {
-    const ss = this.getSpreadsheet();
-    const sheet = ss.getSheets()[0];
+  updateTaskStatus: function(id, status) {
+    const sheet = this.getSheet();
     const data = sheet.getDataRange().getValues();
     
     for (let i = 1; i < data.length; i++) {
       if (data[i][0] === id) {
         sheet.getRange(i + 1, 4).setValue(status);
         sheet.getRange(i + 1, 6).setValue(new Date().toISOString());
-        return { status: 'success' };
+        return { success: true };
       }
     }
-    throw new Error("Không tìm thấy Task ID: " + id);
+    return { success: false, error: "Task ID not found" };
   }
 };
