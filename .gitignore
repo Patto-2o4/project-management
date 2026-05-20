@@ -43,3 +43,13 @@ next-env.d.ts
 # firebase
 firebase-debug.log
 firestore-debug.log
+# Bỏ qua Token Google và biến môi trường
+.clasprc.json
+.env
+.env.local
+
+# Bỏ qua rác Next.js
+node_modules/
+.next/
+out/
+dist/
